@@ -245,5 +245,5 @@ Every member must contribute **code, experiments and writing**, and the Git hist
 - Pass every random choice through `random.Random(seed)`, so that each run can be repeated exactly.
 - Count every call to `fitness`. The comparison between the algorithms is by **evaluation budget**, and wall time is reported as well.
 - Work on short-lived branches per milestone (`m1-model`, `m4-ga`, …). Open PRs into `main` and have a teammate review them.
-- Run `python -m pytest tests` (or the `check()` cells) before every merge.
+- Run the tests before every merge. They need no packages: `python tests/test_model.py` runs the full suite, and `--quick` runs a fast version.
 - Record every meeting in `docs/minutes.md`: date, attendees (absent), decisions, actions with owner and due date.
