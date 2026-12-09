@@ -35,14 +35,30 @@ python sports_tournament_algorithms_Code.py --algorithm all --teams 6
 python sports_tournament_algorithms_Code.py --dataset data/circ6.json --algorithm hill --max-evals 5000 --show-schedule
 ```
 
-**Run the tests** (M1, M2, M4 and M5 checks). Every line prints PASS or FAIL, as in Lab 7:
+**Draw the best schedule as a chart** (blue = home, orange = away, red border = home game at an unavailable venue). This needs matplotlib:
+
+```
+python sports_tournament_algorithms_Code.py --dataset data/avail10.json --algorithm sa --max-evals 20000 --chart-dir charts
+```
+
+**Open the GUI** (Streamlit). Install the packages once, then start it from the repository root; it opens in your browser at http://localhost:8501:
+
+```
+pip install -r requirements.txt
+streamlit run gui/app.py
+```
+
+The GUI has five tabs: **1 League** (generate a league, pick a file from `data/`, or upload a JSON file), **2 Algorithm** (algorithm and parameters), **3 Run and results** (scores, checker verdict, schedule chart, convergence plot), **4 Compare** (several algorithms on the same league, seed and budget) and **5 Export** (schedule, results and chart as CSV/PNG downloads). It only calls functions of the main file. Screenshots are in [`report/gui_screenshots/`](report/gui_screenshots/).
+
+**Run the tests.** Every line prints PASS or FAIL, as in Lab 7:
 
 ```
 python tests/test_main_code.py --quick
 python tests/test_main_code.py
+python tests/test_gui.py
 ```
 
-The first command takes a few seconds. The second runs the full suite, which decodes 10,000 random schedules for every n from 4 to 20 and takes about 20 seconds.
+The first command takes a few seconds. The second runs the full suite, which decodes 10,000 random schedules for every n from 4 to 20 and takes about 20 seconds. The third drives the GUI with Streamlit's `AppTest` (it prints SKIPPED if Streamlit is not installed).
 
 **Repeat the report's experiments, then draw the figures.** The figures need matplotlib (`pip install -r requirements.txt`).
 
@@ -50,12 +66,16 @@ The first command takes a few seconds. The second runs the full suite, which dec
 python experiments/run_experiments.py calib
 python experiments/run_experiments.py main
 python experiments/run_experiments.py memory
+python experiments/run_experiments.py nl
+python experiments/run_experiments.py avail
 python experiments/plot_results.py
 ```
 
 - `calib` tries population P ∈ {20, 30, 40} × mutation pm ∈ {0.25, 0.5, 0.8} on CIRC10, using the GA and MA+SA, 3 seeds each.
-- `main` runs 270 runs: 6 algorithms × 9 instances × 5 seeds, each with a budget of 50,000 evaluations. It takes about 10–15 minutes on 4 cores.
+- `main` runs 540 runs: 6 algorithms × 9 instances × 10 seeds, each with a budget of 50,000 evaluations. It takes about 25 minutes on 4 cores.
 - `memory` measures peak memory with `tracemalloc`.
+- `nl` runs the NL4–NL16 benchmark leagues (`data/nl/`): 6 algorithms × 7 leagues × 10 seeds.
+- `avail` runs the AV10 league with unavailable venues (`data/avail10.json`): 6 algorithms × 10 seeds.
 - `plot_results.py` writes `results/figures/*.png` and `summary.json`.
 
 `main` and `memory` use P = 20 and pm = 0.5 by default, the best calibration setting. You can pass other values: `main 30 0.25`.
@@ -78,9 +98,10 @@ python experiments/plot_results.py
 - **Decode** (`TournamentProblem.decode`): turns a chromosome into a list of rounds of `(home, away)` pairs, then adds the mirrored second half.
   - Every chromosome gives a valid schedule, so the algorithms never need to repair one.
   - Phase 1 wrote π the other way round (`pi[t]` = position of team t). Both describe the same schedules; the tests convert the Phase 1 example to the code's form.
-- **Fitness** (`TournamentProblem.evaluate`): `f = travel + λ · V`.
+- **Fitness** (`TournamentProblem.evaluate`): `f = travel + λ · (V + C)`.
   - Each team starts at home, travels to each away venue in round order, and returns home after the last round.
   - V counts every game beyond the third in a run of home games or a run of away games.
+  - C counts **venue conflicts**: home games in a round in which the team's venue is unavailable (the optional `unavailable` list of the league file). Away games in such a round are fine. C is always 0 when the list is empty.
   - By default λ = n(2n − 1)·maxD + 1, which is larger than any possible travel. So one violation always costs more than any saving in distance.
 - **Checker** (`schedule_errors`, `is_valid`): checks a team-by-round table (`schedule_table`) **without using `decode`**:
   - one game per team per round;
@@ -123,6 +144,7 @@ Use `--max-evals` for a fair comparison. The local searches spend extra evaluati
 | `--seed` | 42 | random seed; the same seed always gives the same run |
 | `--output` | `results_comparison.json` | where to save every schedule, its scores and its convergence history |
 | `--show-schedule` | off | print each best schedule as a table (`v T4` = at home against T4, `@ T1` = away at T1) and check it |
+| `--chart-dir` | none | save each best schedule as a colour chart `schedule_<algorithm>.png` in this folder (needs matplotlib) |
 
 ---
 
@@ -135,16 +157,19 @@ Use `--max-evals` for a fair comparison. The local searches spend extra evaluati
   "teams": ["T1", "T2", "T3", "T4", "T5", "T6"],
   "distance_matrix": [[0, 1, 2, 3, 2, 1], [1, 0, 1, 2, 3, 2], "..."],
   "max_streak": 3,
-  "penalty_weight": null
+  "penalty_weight": null,
+  "unavailable": [{"team": "T1", "round": 4}, {"team": 6, "round": 1}]
 }
 ```
 
 - The number of teams must be even and at least 4.
 - The distance matrix must be square, symmetric, non-negative, with zeros on the diagonal.
-- `max_streak` and `penalty_weight` are optional.
+- `max_streak`, `penalty_weight` and `unavailable` are optional.
+- `unavailable` lists the rounds (1 … 2(n − 1)) in which a team's venue cannot host; `team` is a name from `teams` or a number from 1 to n.
+- Other examples: [`data/avail10.json`](data/avail10.json) (10 teams on a circle, each venue unavailable in 2 rounds) and [`data/nl/NL4.json`](data/nl/) … `NL16.json`, the National League benchmark distances from the RobinX repository, with the best known mirrored travel and lower bound stored in each file.
 
 **Output** (`--output`): one JSON file. For the baseline and for each algorithm it holds:
-- fitness, travel and number of violations;
+- fitness, travel, number of streak violations and number of venue conflicts;
 - evaluations used, generations completed and run time;
 - whether the schedule passed the checker;
 - the schedule round by round;
@@ -154,6 +179,7 @@ Use `--max-evals` for a fair comparison. The local searches spend extra evaluati
 - `calibration.csv`;
 - `experiments.csv`: one row per run, with time, evaluations, generations, fitness, travel, violations, validity and a re-scoring check;
 - `memory.csv`;
+- `nl_benchmarks.csv` and `availability.csv`: same columns as `experiments.csv`;
 - `histories.json`: convergence curves for seed 0;
 - `figures/`.
 
@@ -164,16 +190,21 @@ Use `--max-evals` for a fair comparison. The local searches spend extra evaluati
 ```
 AI-Project/
 ├── sports_tournament_algorithms_Code.py   ← THE main code: model, fitness, GA, MA, checker, command line
+├── gui/
+│   └── app.py                             ← Streamlit GUI (streamlit run gui/app.py); calls only the main file
 ├── tests/
-│   └── test_main_code.py                  ← M1, M2, M4 and M5 tests (Lab 7 check() style)
+│   ├── test_main_code.py                  ← M1–M5 tests (Lab 7 check() style)
+│   └── test_gui.py                        ← GUI tests with Streamlit's AppTest
 ├── experiments/
-│   ├── run_experiments.py                 ← calibration, 270-run comparison, memory runs → results/*.csv
+│   ├── run_experiments.py                 ← calibration, 540-run comparison, memory, NL and availability runs → results/*.csv
 │   └── plot_results.py                    ← figures and summary from results/ (matplotlib)
 ├── data/
-│   └── circ6.json                         ← example league file
+│   ├── circ6.json                         ← example league file
+│   ├── avail10.json                       ← 10-team league with unavailable venues
+│   └── nl/NL4.json … NL16.json            ← NL benchmark leagues (RobinX)
 ├── results/                               ← CSVs, convergence histories, figures used in the report
-├── report/                                ← Phase 2 report DRAFT (.docx and .pdf)
-├── requirements.txt                       ← matplotlib, only needed for the plots
+├── report/                                ← Phase 2 report DRAFT (.docx and .pdf) and gui_screenshots/
+├── requirements.txt                       ← matplotlib and streamlit (not needed for the algorithms or the main tests)
 └── README.md
 ```
 
@@ -191,10 +222,13 @@ The project must apply what the labs teach. This is how each part of the code ma
 | GA: population, fitness, tournament selection, crossover, mutation, elitism, `random.Random(seed)`, counting evaluations, `check()` tests, matplotlib plots | Lab 7 |
 | MA = GA + a short local search (hill climbing) on each child | Lab 7, note "GA and hill climbing" |
 | Simulated annealing | Named in Lab 7 with GAs (Lecture 7). Only its acceptance rule is new |
+| Venue availability: one more penalty term in the fitness | Lab 7 (fitness function) |
+| Schedule chart and convergence plots | matplotlib, Lab 7 |
+| GUI | No lab teaches a GUI toolkit. We used **Streamlit**, as the team chose; the GUI holds no algorithm code |
 
 **Not in the labs:** tabu search, great deluge and VNS (`--algorithm tabu | great_deluge | vns`). They are in the main code and in the report's results. In the report, MA+Tabu was the worst on the larger leagues with varied distances. **Team decision needed:** either keep them as clearly marked extras, or drop them and compare GA, MA+Hill and MA+SA only.
 
-Everything still to do (§6.2) stays within the labs. We are not adding any other kind of algorithm: no other search method, game-playing method or machine learning.
+The additions of §6.2 stay within the labs: venue availability is one more fitness term, the chart and plots use matplotlib, and the NL leagues are only new input data. No other kind of algorithm was added: no other search method, game-playing method or machine learning.
 
 ---
 
@@ -206,41 +240,41 @@ Everything still to do (§6.2) stays within the labs. We are not adding any othe
 |---|---|---|---|
 | M1 | Schedule builder and checker | ✅ Done | `decode`, `schedule_table`, `schedule_errors` / `is_valid`. Tests: base rounds checked by hand for n = 4 and the Phase 1 Fig. 4.2 example; 11 hand-broken schedules all rejected; 10,000 random chromosomes for every n from 4 to 20 all valid |
 | M2 | Fitness with hand-checked cases | ✅ Done | `evaluate`. Tests: Fig. 4.2 gives 53 trips and **50 after the H/A flip**; an n = 4 schedule worked out on paper gives 17 trips; streaks longer than 3 are counted; λ is larger than any possible travel |
-| M3 | Instances | 🟡 Partly | Generated constant-distance (CON) and circular (CIRC) leagues for n = 6, 10, 14, 16, 18; a JSON loader for any league (`--dataset`). **Not done:** benchmark files (NL, RobinX) and a league with venue-availability rules |
+| M3 | Instances | ✅ Done | Generated constant-distance (CON) and circular (CIRC) leagues for n = 6, 10, 14, 16, 18; the NL4–NL16 benchmark leagues (`data/nl/`); a league with unavailable venues (`data/avail10.json`); a JSON loader for any league (`--dataset`) |
 | M4 | GA | ✅ Done | `GeneticAlgorithm`. Tests: best schedule valid, best fitness never gets worse, same seed gives the same run, every evaluation counted, stops on the budget |
 | M5 | MA | ✅ Done | `MemeticAlgorithm` with hill climbing and SA, plus the three extras of §5. Tests: the local search never returns a worse or invalid child (150 children); same checks as M4 |
-| M6 | Experiments | ✅ Done (5 seeds) | Calibration of P × pm; 270 runs with an equal budget of 50,000 evaluations; all 270 schedules valid with 0 violations; time, memory, success rate, quality, convergence; exact permutation tests GA vs MA+SA. Results in `results/`, figures from `plot_results.py`. The plan said at least 10 seeds: change `SEEDS` in `run_experiments.py` to `range(10)` and rerun `main` (about 25 minutes) if there is time |
+| M6 | Experiments | ✅ Done (10 seeds) | Calibration of P × pm; 540 runs on the generated leagues, 420 on NL4–NL16 and 60 on AV10, all with an equal budget of 50,000 evaluations; all 1,020 schedules valid with 0 streak violations; time, memory, success rate, quality, convergence; exact permutation tests GA vs MA+SA (all 184,756 splits of 20 runs). Results in `results/`, figures from `plot_results.py` |
 | — | Baseline comparison (project requirement) | ✅ Done | Circle-method baseline in every run of the command line. On 6 teams it gets f = 318 (50 trips and 4 violations); every algorithm gets 48 trips with no violations |
 | — | Parameter-setting results (project requirement) | ✅ Done | `results/calibration.csv`, report Table 4.2 |
-| M8 | Report | 🟡 Draft | [`report/G36_P11_Phase2_Report_DRAFT.docx`](report/G36_P11_Phase2_Report_DRAFT.docx): sections 1–8 filled, appendices blank. See §6.3 |
+| M7 | GUI | ✅ Done | Streamlit app `gui/app.py`, five tabs, tested by `tests/test_gui.py` (§6.2 T1) |
+| M8 | Report | 🟡 Draft | [`report/G36_P11_Phase2_Report_DRAFT.docx`](report/G36_P11_Phase2_Report_DRAFT.docx) and `.pdf`: sections 1–8 filled with the 10-seed, NL, AV10 and GUI results (body 35 pages), appendices blank. See §6.3 |
 
-**Main results** (report §5): MA+SA gave the best or joint-best mean travel on every instance up to 16 teams. It was significantly better than the GA on CON10, CON16, CIRC6 and CIRC14, by up to 3.2%. At 18 teams the GA caught up, because under a fixed budget the MA completes only 64 generations against the GA's 2,499. Run time and memory were nearly the same for all algorithms, because the budget fixes the number of evaluations.
+**Main results** (report §5, 10 seeds): MA+SA gave the best or joint-best mean travel on 8 of the 9 generated leagues and was significantly better than the GA (p < 0.05) on CON10, CON14, CON16, CIRC6 and CIRC10, by up to 3.5%. At 18 teams the two were level, because under a fixed budget the MA completes only 64 generations against the GA's 2,499. On AV10 only MA+SA met every venue rule in all 10 runs (GA 7 of 10, the other MA variants 2–5 of 10). On the NL benchmarks every algorithm found the optimum of NL4 and NL6, but from NL8 upwards the best schedules were 5–43% above the best known values. Run time and memory were nearly the same for all algorithms, because the budget fixes the number of evaluations.
 
-### 6.2 Still to do
+### 6.2 Added in this round (formerly "still to do")
 
-These come from the project description (Idea 11), the Phase 2 template and the TA's priorities. They are listed in order of priority.
-
-| # | Item | Required by | What to build | Stays within the labs because |
+| # | Item | Required by | What was built | How it was tested |
 |---|---|---|---|---|
-| T1 | **GUI** (M7) | Template §2.2 and §5.5 (screenshots) | Five screens: (1) choose a league (n, or a JSON file); (2) choose the algorithm and parameters; (3) show the schedule as a table; (4) show f, travel, violations, time and the convergence plot; (5) GA vs MA side by side on the same seed, with CSV export. It should only call functions of the main file, with no algorithm code inside the GUI. | No lab teaches a GUI toolkit, so use **Tkinter**, which comes with Python and needs no install. Plots use matplotlib (Lab 7). |
-| T2 | **Visual scheduling chart** | Project description: "visual scheduling charts (e.g. calendars, tables)" | A table or calendar image of the final schedule (rows = teams, columns = rounds, coloured home/away), drawn with matplotlib from `schedule_table(...)`. Show it in the GUI and in report §5.1. The text table from `--show-schedule` already exists. | matplotlib, as in Lab 7 |
-| T3 | **Venue availability** (M3 stretch goal) | Project description: "minimise venue conflicts, ensure fair rest periods" | An optional `unavailable` list of (team, round) pairs in the league JSON. Add one penalty to `evaluate` for every home game at an unavailable venue. The GA and MA don't change. Run one small availability instance for the report. | Only the fitness function changes (Lab 7) |
-| T4 | Rest periods and game times | Project description | Each round is one date, so every team has the same rest between games, and the streak limit already spreads home and away games. Game times are not modelled. **Say this in report §6.5 (Limitations)** rather than add new code. | Nothing new |
-| T5 | More seeds | Plan M6 (at least 10) | Rerun `main` with 10 seeds and update the report tables | Same code |
-| T6 | Benchmark instances | Plan M3 | Optional: save the NL4–NL16 distance matrices in the league JSON format and run them with `--dataset`. If not done, it is already listed in report §6.5 | Same code |
-| T7 | Lab-scope decision | §5 | Keep tabu, great deluge and VNS as marked extras, or remove them from the code and the report | — |
+| T1 | **GUI** (M7) | Template §2.2 and §5.5 | Streamlit app [`gui/app.py`](gui/app.py) with five tabs: League, Algorithm, Run and results, Compare, Export. It calls only the main file. Screenshots in [`report/gui_screenshots/`](report/gui_screenshots/) | `tests/test_gui.py` (12 checks with Streamlit's AppTest: run, compare, example file, five downloads, exported CSV rebuilt and checked); also tried by hand in the browser |
+| T2 | **Visual scheduling chart** | Project description | `schedule_chart(problem, chromosome)`: teams × rounds, blue home / orange away, opponent in each cell, red border = venue conflict, hatching = venue unavailable while the team is away, dot = streak too long. In the GUI and with `--chart-dir` | Checked by eye against the text table and the conflicts count; the GUI test renders it |
+| T3 | **Venue availability** (M3 stretch goal) | Project description | Optional `unavailable` list in the league file; `f = travel + λ·(V + C)`; venue conflicts shown everywhere (CLI, JSON, GUI, CSV). League [`data/avail10.json`](data/avail10.json) | `test_venue_availability`: hand-computed f for a blocked home game (63) and a blocked away game (no conflict), file parsing, AV10 runs. `avail` experiment: 60 runs |
+| T4 | Rest periods and game times | Project description | Not modelled, by design: each round is one date, so every team has the same rest, and the streak limit spreads home and away games. Stated in report §6.5 | — |
+| T5 | 10 seeds | Plan M6 | `SEEDS = range(10)`; `main` rerun: 540 runs; report tables and permutation tests redone | All 540 schedules valid, re-scored equal |
+| T6 | Benchmark instances (NL4–NL16) | Plan M3 | [`data/nl/`](data/nl/): distances from the RobinX repository with the best known mirrored value and lower bound in each file; `nl` experiment: 420 runs | `test_nl_benchmarks`: sizes and symmetry, and an exhaustive search of NL4 gives the proven optimum 8,276 |
+
+**Still the team's decision:** T7, whether to keep tabu search, great deluge and VNS as marked extras (they are not in the labs, §5) or drop them and compare GA, MA+Hill and MA+SA only.
 
 ### 6.3 Report placeholders the team must fill
 
 The draft marks each one with a yellow **[TO DO]**:
 - TA name.
-- GUI owner and status, and the §5.5 screenshots (from T1).
+- GUI owner (§2.4).
 - Each member tries at least one app in §2.3 and confirms or corrects its row.
 - The IDE each member used.
 - Figure 3.4 (the hill-climbing flowchart) redrawn by the team.
-- Confirm how reference [1] counts trips.
-- Complete the DOI of reference [10].
 - Appendices A–D, the cover's "Main Phase 2 responsibility" column and the "Written by" column of the key-modules table.
+
+Resolved in this round: reference [1] counts trips the same way we do (from home, back home at the end, mirrored, at most 3 in a row; its n = 4 and 6 values equal ours), and the DOI of [10] is 10.33140/JMTCM.03.03.06.
 
 ### 6.4 Phase 1 feedback
 

@@ -6,6 +6,8 @@ Usage (from the repository root):
     python experiments/run_experiments.py calib             grid over population P and mutation pm
     python experiments/run_experiments.py main [P pm]       all algorithms x instances x seeds
     python experiments/run_experiments.py memory [P pm]     peak memory with tracemalloc
+    python experiments/run_experiments.py nl [P pm]         NL4-NL16 benchmark leagues (data/nl)
+    python experiments/run_experiments.py avail [P pm]      AV10 league with unavailable venues
 P and pm default to 20 and 0.5, the best calibration setting, used in the report.
 Results are written to results/*.csv and results/histories.json;
 python experiments/plot_results.py then draws the figures.
@@ -29,7 +31,7 @@ import sports_tournament_algorithms_Code as F  # noqa: E402
 RESULTS = ROOT / "results"
 ALGORITHMS = ["ga", "sa", "tabu", "hill", "great_deluge", "vns"]
 SIZES = [6, 10, 14, 18]
-SEEDS = [0, 1, 2, 3, 4]
+SEEDS = list(range(10))
 BUDGET = 50_000
 LOCAL_STEPS = 8
 ELITES = 3
@@ -47,6 +49,10 @@ def distances(family: str, n: int) -> list[list[int]]:
 
 
 def make_problem(family: str, n: int) -> F.TournamentProblem:
+    if family == "NL":
+        return F.load_problem(str(ROOT / "data" / "nl" / f"NL{n}.json"), n)
+    if family == "AV":
+        return F.load_problem(str(ROOT / "data" / f"avail{n}.json"), n)
     return F.TournamentProblem([f"T{i + 1}" for i in range(n)], distances(family, n), max_streak=3)
 
 
@@ -87,6 +93,7 @@ def run_one(task):
         "generations": result["generations_completed"],
         "fitness": score.fitness, "travel": score.travel_distance,
         "violations": score.streak_violations,
+        "venue_conflicts": score.venue_conflicts,
         "valid_schedule": F.is_valid(problem.schedule_table(best)),
         "rescored_equal": check.fitness == score.fitness,
         "history": [(h["evaluations"], h["best_fitness"]) for h in result["history"]],
@@ -153,6 +160,16 @@ def memory_runs(population, mutation):
     write_csv(RESULTS / "memory.csv", rows)
 
 
+def benchmark_runs(population, mutation, family, sizes, name):
+    tasks = [(family, n, algorithm, seed, BUDGET, population, mutation)
+             for n in sizes for algorithm in ALGORITHMS for seed in SEEDS]
+    with Pool(4) as pool:
+        rows = pool.map(run_one, sorted(tasks, key=lambda t: -t[1]), chunksize=1)
+    write_csv(RESULTS / f"{name}.csv", rows)
+    print(f"{len(rows)} runs; all valid: {all(r['valid_schedule'] for r in rows)}; "
+          f"all rescored equal: {all(r['rescored_equal'] for r in rows)}")
+
+
 if __name__ == "__main__":
     stage = sys.argv[1] if len(sys.argv) > 1 else "main"
     pop = int(sys.argv[2]) if len(sys.argv) > 2 else 20
@@ -163,5 +180,9 @@ if __name__ == "__main__":
         main_runs(pop, pm)
     elif stage == "memory":
         memory_runs(pop, pm)
+    elif stage == "nl":
+        benchmark_runs(pop, pm, "NL", [4, 6, 8, 10, 12, 14, 16], "nl_benchmarks")
+    elif stage == "avail":
+        benchmark_runs(pop, pm, "AV", [10], "availability")
     else:
-        raise SystemExit("stage must be calib, main or memory")
+        raise SystemExit("stage must be calib, main, memory, nl or avail")

@@ -10,13 +10,15 @@ Chromosome (pi, rho, home_bits), decoded with the circle (polygon) method:
 Note: Phase 1 wrote pi the other way round (pi[t] = position of team t); both describe the
 same set of schedules. Every chromosome decodes to a valid schedule, so no repair is needed.
 
-Fitness f = total travel distance + penalty_weight * (home or away streaks longer than max_streak).
+Fitness f = total travel distance + penalty_weight * (V + C), where V counts home or away streaks
+longer than max_streak and C counts home games in rounds when the team's venue is unavailable.
 
 Sections of this file:
     Chromosome, Evaluation, TournamentProblem   model, decoding and fitness
     GeneticAlgorithm                            GA (Lab 7)
     MemeticAlgorithm                            GA + local search (sa, tabu, hill, great_deluge, vns)
     schedule_errors / is_valid / format_schedule  schedule checker written separately from decode
+    schedule_chart                              coloured schedule chart (matplotlib, only when used)
     load_problem / save_json / main             command-line interface
 
 Run `python sports_tournament_algorithms_Code.py --help` for the options.
@@ -46,6 +48,12 @@ class Evaluation:
     fitness: float
     travel_distance: float
     streak_violations: int
+    venue_conflicts: int = 0          # home games in a round when the team's venue is unavailable
+
+    @property
+    def feasible(self) -> bool:
+        """True when the schedule breaks no soft rule (no long streak, no venue conflict)."""
+        return self.streak_violations == 0 and self.venue_conflicts == 0
 
 class TournamentProblem:
 
@@ -55,7 +63,10 @@ class TournamentProblem:
         distances: list[list[float]],
         max_streak: int = 3,
         penalty_weight: Optional[float] = None,
+        unavailable: Optional[list[tuple[int, int]]] = None,
     ) -> None:
+        """unavailable: (team index, round index) pairs, both from 0, in which that team's venue
+        cannot host a game. Rounds run over the whole season, 0 .. 2(n-1)-1."""
         if len(teams) < 4 or len(teams) % 2:
             raise ValueError("The number of teams must be even and at least 4.")
         if len(set(teams)) != len(teams):
@@ -74,6 +85,13 @@ class TournamentProblem:
                     raise ValueError("Distance matrix must be symmetric.")
         if max_streak < 1:
             raise ValueError("Maximum streak must be at least 1.")
+        blocked = set()
+        for pair in unavailable or []:
+            team, round_index = (int(value) for value in pair)
+            if not 0 <= team < n or not 0 <= round_index < 2 * (n - 1):
+                raise ValueError(f"Unavailable venue {pair} is outside the teams or rounds.")
+            blocked.add((team, round_index))
+        self.unavailable = blocked
 
         self.teams = teams[:]
         self.distances = matrix
@@ -127,18 +145,21 @@ class TournamentProblem:
         schedule = self.decode(chromosome)
         travel = 0.0
         violations = 0
+        conflicts = 0
 
         for team in range(self.n):
             location = team
             previous_type = None
             streak = 0
-            for round_matches in schedule:
+            for round_index, round_matches in enumerate(schedule):
                 match = next((pair for pair in round_matches if team in pair), None)
                 if match is None:
                     raise RuntimeError("Invalid decoded round: team has no match.")
                 home, away = match
                 if team == home:
                     kind, venue = "H", team
+                    if (team, round_index) in self.unavailable:
+                        conflicts += 1
                 else:
                     kind, venue = "A", home
                 travel += self.distances[location][venue]
@@ -149,7 +170,8 @@ class TournamentProblem:
                     violations += 1
             travel += self.distances[location][team]
 
-        return Evaluation(travel + self.penalty_weight * violations, travel, violations)
+        return Evaluation(travel + self.penalty_weight * (violations + conflicts),
+                          travel, violations, conflicts)
 
     def baseline(self) -> Chromosome:
         home_bits = [
@@ -617,6 +639,85 @@ def format_schedule(S: list[list[int]], names: Optional[list[str]] = None) -> st
     return "\n".join(lines)
 
 
+def schedule_chart(problem: TournamentProblem, chromosome: Chromosome, title: str = ""):
+    """A coloured team-by-round chart of a schedule (a matplotlib Figure).
+
+    Home games are blue and away games orange; each cell names the opponent. A red border marks
+    a home game in a round when the team's venue is unavailable (a venue conflict), a hatched
+    cell a blocked round in which the team is away (no conflict), and a black dot a game that
+    extends a home or away run beyond max_streak. Needs matplotlib (used in Lab 7).
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch, Rectangle
+
+    table = problem.schedule_table(chromosome)
+    n, rounds = problem.n, len(table[0])
+    home_colour, away_colour = "#4e79a7", "#f28e2b"
+    fig, ax = plt.subplots(figsize=(max(7.0, 0.62 * rounds + 1.6), max(2.6, 0.42 * n + 1.3)))
+    for t in range(n):
+        run_kind, run_length = None, 0
+        for r in range(rounds):
+            entry = table[t][r]
+            home = entry > 0
+            run_length = run_length + 1 if home == run_kind else 1
+            run_kind = home
+            y = n - 1 - t
+            ax.add_patch(Rectangle((r, y), 1, 1, facecolor=home_colour if home else away_colour,
+                                   edgecolor="white", linewidth=1.2))
+            blocked = (t, r) in problem.unavailable
+            if blocked and home:
+                ax.add_patch(Rectangle((r + 0.05, y + 0.05), 0.9, 0.9, fill=False,
+                                       edgecolor="#d62728", linewidth=2.4))
+            elif blocked:
+                ax.add_patch(Rectangle((r, y), 1, 1, fill=False, hatch="///",
+                                       edgecolor="#555555", linewidth=0))
+            if run_length > problem.max_streak:
+                ax.plot(r + 0.85, y + 0.8, "o", color="black", markersize=3.5)
+            opponent = problem.teams[abs(entry) - 1]
+            ax.text(r + 0.5, y + 0.5, opponent if len(opponent) <= 5 else opponent[:4] + ".",
+                    ha="center", va="center", fontsize=7.5, color="white")
+    ax.axvline(rounds / 2, color="black", linewidth=1.5, linestyle="--")
+    ax.set_xlim(0, rounds)
+    ax.set_ylim(0, n)
+    ax.set_xticks([r + 0.5 for r in range(rounds)], [f"R{r + 1}" for r in range(rounds)], fontsize=8)
+    ax.set_yticks([n - 1 - t + 0.5 for t in range(n)], problem.teams, fontsize=8)
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    legend = [Patch(facecolor=home_colour, label="home (cell = opponent)"),
+              Patch(facecolor=away_colour, label="away (cell = host)")]
+    if problem.unavailable:
+        legend += [Patch(facecolor="white", edgecolor="#d62728", linewidth=2, label="venue conflict"),
+                   Patch(facecolor="white", edgecolor="#555555", hatch="///", label="venue unavailable, team away")]
+    ax.legend(handles=legend, loc="upper center", bbox_to_anchor=(0.5, -0.07 if n > 6 else -0.12),
+              ncol=len(legend), fontsize=8, frameon=False)
+    ax.set_title(title or "Schedule (dashed line: start of the mirrored second half)", fontsize=10)
+    fig.tight_layout()
+    return fig
+
+
+def problem_from_dict(data: dict[str, Any]) -> TournamentProblem:
+    """Build a problem from a league file's contents (see README, section 3).
+
+    "unavailable" is optional: a list of {"team": name or number from 1, "round": number from 1}.
+    """
+    teams = list(data["teams"])
+    blocked = []
+    for entry in data.get("unavailable", []):
+        team = entry["team"]
+        if isinstance(team, str):
+            if team not in teams:
+                raise ValueError(f"Unknown team in 'unavailable': {team}")
+            index = teams.index(team)
+        else:
+            index = int(team) - 1
+        blocked.append((index, int(entry["round"]) - 1))
+    return TournamentProblem(teams, data["distance_matrix"], data.get("max_streak", 3),
+                             data.get("penalty_weight"), unavailable=blocked)
+
+
 def load_problem(dataset: Optional[str], team_count: int) -> TournamentProblem:
     if dataset:
         path = Path(dataset)
@@ -624,11 +725,15 @@ def load_problem(dataset: Optional[str], team_count: int) -> TournamentProblem:
             raise FileNotFoundError(f"Dataset not found: {path}")
         with path.open("r", encoding="utf-8") as handle:
             data = json.load(handle)
-        return TournamentProblem(data["teams"], data["distance_matrix"],
-                                 data.get("max_streak", 3), data.get("penalty_weight"))
+        return problem_from_dict(data)
     teams = [f"Team {i + 1}" for i in range(team_count)]
     matrix = [[0 if i == j else 1 for j in range(team_count)] for i in range(team_count)]
     return TournamentProblem(teams, matrix, max_streak=3)
+
+ALGORITHM_LABELS = {"ga": "GA", "sa": "MA + simulated annealing", "hill": "MA + hill climbing",
+                    "tabu": "MA + tabu search", "great_deluge": "MA + great deluge",
+                    "vns": "MA + variable neighbourhood search"}
+
 
 def save_json(path: str, problem: TournamentProblem, baseline: Chromosome,
               baseline_score: Evaluation, results: dict[str, dict[str, Any]]) -> None:
@@ -638,12 +743,15 @@ def save_json(path: str, problem: TournamentProblem, baseline: Chromosome,
             "round_count": 2 * (problem.n - 1),
             "max_streak": problem.max_streak,
             "penalty_weight": problem.penalty_weight,
+            "unavailable": [{"team": problem.teams[t], "round": r + 1}
+                            for t, r in sorted(problem.unavailable)],
             "dataset_note": "Bundled constant-distance examples are synthetic teaching datasets, not official benchmark files."
         },
         "baseline": {
             "fitness": baseline_score.fitness,
             "travel_distance": baseline_score.travel_distance,
             "streak_violations": baseline_score.streak_violations,
+            "venue_conflicts": baseline_score.venue_conflicts,
             "schedule": problem.schedule_dict(baseline),
             "note": "Deterministic circle-method reference schedule; not a published optimum."
         },
@@ -655,6 +763,7 @@ def save_json(path: str, problem: TournamentProblem, baseline: Chromosome,
             "fitness": score.fitness,
             "travel_distance": score.travel_distance,
             "streak_violations": score.streak_violations,
+            "venue_conflicts": score.venue_conflicts,
             "generations_completed": result["generations_completed"],
             "fitness_evaluations": result["fitness_evaluations"],
             "execution_seconds": result["execution_seconds"],
@@ -687,6 +796,8 @@ def main() -> None:
     parser.add_argument("--output", type=str, default="results_comparison.json")
     parser.add_argument("--show-schedule", action="store_true",
                         help="print each best schedule as a team-by-round table and check it")
+    parser.add_argument("--chart-dir", type=str, default=None,
+                        help="save a coloured chart of each best schedule here (needs matplotlib)")
     args = parser.parse_args()
 
     try:
@@ -716,31 +827,39 @@ def main() -> None:
                     hill_sideways=args.hill_sideways,
                     hill_first_improvement=not args.hill_best_improvement
                 )
-                label = f"MA + {name.replace('_', ' ').title()}"
+                label = ALGORITHM_LABELS[name]
             results[name] = algorithm.run()
             result = results[name]
             score = result["evaluation"]
-            print(f"{label:24} fitness={score.fitness:10.2f} | "
+            print(f"{label:36} fitness={score.fitness:10.2f} | "
                   f"travel={score.travel_distance:8.2f} | "
                   f"streak violations={score.streak_violations:3d} | "
-                  f"evaluations={result['fitness_evaluations']:7d} | "
+                  + (f"venue conflicts={score.venue_conflicts:3d} | " if problem.unavailable else "")
+                  + f"evaluations={result['fitness_evaluations']:7d} | "
                   f"time={result['execution_seconds']:.3f}s")
             if args.show_schedule:
                 table = problem.schedule_table(result["best_chromosome"])
                 print(format_schedule(table, problem.teams))
                 print(f"valid mirrored double round-robin: {is_valid(table)}\n")
+            if args.chart_dir:
+                Path(args.chart_dir).mkdir(parents=True, exist_ok=True)
+                figure = schedule_chart(problem, result["best_chromosome"],
+                                        f"{label}: travel {score.travel_distance:g}, "
+                                        f"f = {score.fitness:g}")
+                figure.savefig(Path(args.chart_dir) / f"schedule_{name}.png", dpi=150)
 
-        print("\nBaseline                  "
+        print(f"\n{'Baseline':36} "
               f"fitness={baseline_score.fitness:.2f} | "
               f"travel={baseline_score.travel_distance:.2f} | "
-              f"streak violations={baseline_score.streak_violations}")
+              f"streak violations={baseline_score.streak_violations}"
+              + (f" | venue conflicts={baseline_score.venue_conflicts}" if problem.unavailable else ""))
         save_json(args.output, problem, baseline, baseline_score, results)
         print(f"\nDetailed schedules and histories saved to: {args.output}")
         if args.algorithm == "all":
             print("Note: local-search variants use extra fitness evaluations. "
                   "For a fair research comparison, report evaluation counts and "
                   "also run experiments with a matched evaluation budget.")
-    except (ValueError, KeyError, json.JSONDecodeError, FileNotFoundError) as error:
+    except (ValueError, KeyError, json.JSONDecodeError, FileNotFoundError, ImportError) as error:
         parser.error(str(error))
 
 if __name__ == "__main__":

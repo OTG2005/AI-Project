@@ -209,6 +209,55 @@ def test_fitness_by_hand():
           big.penalty_weight > 6 * (2 * 6 - 1) * 1, True)
 
 
+def test_venue_availability():
+    # Fig. 4.2: T1 is at home in R1 (v T4) and away in R2's mirror R7 (@ T2).
+    blocked_home = F.TournamentProblem([f"T{i + 1}" for i in range(6)], constant(6),
+                                       penalty_weight=10, unavailable=[(0, 0)])
+    e = blocked_home.evaluate(FIG42)
+    check("a home game at an unavailable venue is one conflict: f = 53 + 10",
+          (e.travel_distance, e.venue_conflicts, e.fitness, e.feasible), (53, 1, 63, False))
+    blocked_away = F.TournamentProblem([f"T{i + 1}" for i in range(6)], constant(6),
+                                       penalty_weight=10, unavailable=[(0, 6)])
+    e = blocked_away.evaluate(FIG42)
+    check("an away game in a blocked round costs nothing (T1 is away in R7)",
+          (e.venue_conflicts, e.fitness, e.feasible), (0, 53, True))
+    data = {"teams": ["A", "B", "C", "D"], "distance_matrix": constant(4),
+            "unavailable": [{"team": "B", "round": 2}, {"team": 4, "round": 6}]}
+    check("league file: teams by name or by number, rounds from 1",
+          sorted(F.problem_from_dict(data).unavailable), [(1, 1), (3, 5)])
+    for bad in ([{"team": "Z", "round": 1}], [{"team": 1, "round": 7}], [{"team": 5, "round": 1}]):
+        try:
+            F.problem_from_dict(dict(data, unavailable=bad))
+            check(f"bad unavailable entry {bad} is refused", "accepted", "ValueError")
+        except ValueError:
+            check(f"bad unavailable entry {bad} is refused", "ValueError", "ValueError")
+    P = F.load_problem(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "avail10.json"), 0)
+    settings = dict(population_size=20, mutation_rate=0.5, generations=10**6, stall_limit=10**6,
+                    seed=0, max_evaluations=20_000)
+    sa = F.MemeticAlgorithm(P, **settings, local_search="sa").run()["evaluation"]
+    check("AV10 league (seed 0): MA+SA finds a schedule with no venue conflict and no long streak",
+          sa.feasible, True)
+    ga = F.GeneticAlgorithm(P, **settings).run()["evaluation"]
+    check("AV10 league (seed 0): the GA has far fewer conflicts than the baseline (12)",
+          ga.venue_conflicts <= 2 and ga.streak_violations == 0, True)
+    check("AV10 league: the baseline breaks the availability rules", P.evaluate(P.baseline()).venue_conflicts > 0, True)
+
+
+def test_nl_benchmarks():
+    import itertools
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "nl")
+    for n in range(4, 17, 2):
+        P = F.load_problem(os.path.join(folder, f"NL{n}.json"), 0)
+        check(f"NL{n}: {n} teams, symmetric distances, ATL-NYM = 745",
+              (P.n, P.distances[0][1], P.distances[1][0]), (n, 745, 745))
+    # Search every chromosome of NL4: the best schedule must be the proven mirrored optimum, 8276.
+    P = F.load_problem(os.path.join(folder, "NL4.json"), 0)
+    best = min(P.evaluate(F.Chromosome(list(pi), list(rho), [list(bits[0:2]), list(bits[2:4]), list(bits[4:6])])).fitness
+               for pi in itertools.permutations(range(4)) for rho in itertools.permutations(range(3))
+               for bits in itertools.product((0, 1), repeat=6))
+    check("NL4: searching all 9,216 chromosomes gives the proven optimum 8276", best, 8276)
+
+
 def test_circular_distance():
     P = problem(6, circular(6))
     check("circular distance: neighbours on the circle are 1 apart, opposite teams 3",
@@ -274,7 +323,7 @@ def main():
     quick = "--quick" in sys.argv
     tests = [test_base_rounds, test_bad_input_is_refused, test_decode_by_hand,
              test_checker_rejects_broken_schedules, test_format_schedule,
-             test_fitness_by_hand, test_circular_distance,
+             test_fitness_by_hand, test_venue_availability, test_nl_benchmarks, test_circular_distance,
              test_algorithms, test_local_search_never_worse, test_beats_baseline]
     for test in tests:
         print(f"\n-- {test.__name__}")
