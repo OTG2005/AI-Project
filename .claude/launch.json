@@ -4,8 +4,32 @@
     {
       "name": "streamlit-gui",
       "runtimeExecutable": "D:/AI-Project/.venv/Scripts/streamlit.exe",
-      "runtimeArgs": ["run", "gui/app.py", "--server.port", "8501", "--server.headless", "true", "--browser.gatherUsageStats", "false"],
+      "runtimeArgs": [
+        "run",
+        "gui/app.py",
+        "--server.port",
+        "8501",
+        "--server.headless",
+        "true",
+        "--browser.gatherUsageStats",
+        "false"
+      ],
       "port": 8501
+    },
+    {
+      "name": "streamlit-gui-8502",
+      "runtimeExecutable": "D:/AI-Project/.venv/Scripts/streamlit.exe",
+      "runtimeArgs": [
+        "run",
+        "gui/app.py",
+        "--server.port",
+        "8502",
+        "--server.headless",
+        "true",
+        "--browser.gatherUsageStats",
+        "false"
+      ],
+      "port": 8502
     }
   ]
 }

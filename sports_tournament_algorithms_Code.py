@@ -639,22 +639,30 @@ def format_schedule(S: list[list[int]], names: Optional[list[str]] = None) -> st
     return "\n".join(lines)
 
 
-def schedule_chart(problem: TournamentProblem, chromosome: Chromosome, title: str = ""):
+CHART_PALETTE = {"home": "#4e79a7", "away": "#f28e2b", "text_home": "white", "text_away": "white",
+                 "gap": "white", "conflict": "#d62728", "blocked": "#555555", "streak": "black",
+                 "mirror": "black"}
+
+
+def schedule_chart(problem: TournamentProblem, chromosome: Chromosome, title: str = "",
+                   palette: Optional[dict[str, str]] = None):
     """A coloured team-by-round chart of a schedule (a matplotlib Figure).
 
     Home games are blue and away games orange; each cell names the opponent. A red border marks
     a home game in a round when the team's venue is unavailable (a venue conflict), a hatched
     cell a blocked round in which the team is away (no conflict), and a black dot a game that
     extends a home or away run beyond max_streak. Needs matplotlib (used in Lab 7).
+    `palette` can override any colour in CHART_PALETTE (the GUI uses a softer set).
     """
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch, Rectangle
 
+    c = dict(CHART_PALETTE, **(palette or {}))
     table = problem.schedule_table(chromosome)
     n, rounds = problem.n, len(table[0])
-    home_colour, away_colour = "#4e79a7", "#f28e2b"
+    home_colour, away_colour = c["home"], c["away"]
     fig, ax = plt.subplots(figsize=(max(7.0, 0.62 * rounds + 1.6), max(2.6, 0.42 * n + 1.3)))
     for t in range(n):
         run_kind, run_length = None, 0
@@ -665,20 +673,21 @@ def schedule_chart(problem: TournamentProblem, chromosome: Chromosome, title: st
             run_kind = home
             y = n - 1 - t
             ax.add_patch(Rectangle((r, y), 1, 1, facecolor=home_colour if home else away_colour,
-                                   edgecolor="white", linewidth=1.2))
+                                   edgecolor=c["gap"], linewidth=1.2))
             blocked = (t, r) in problem.unavailable
             if blocked and home:
                 ax.add_patch(Rectangle((r + 0.05, y + 0.05), 0.9, 0.9, fill=False,
-                                       edgecolor="#d62728", linewidth=2.4))
+                                       edgecolor=c["conflict"], linewidth=2.4))
             elif blocked:
                 ax.add_patch(Rectangle((r, y), 1, 1, fill=False, hatch="///",
-                                       edgecolor="#555555", linewidth=0))
+                                       edgecolor=c["blocked"], linewidth=0))
             if run_length > problem.max_streak:
-                ax.plot(r + 0.85, y + 0.8, "o", color="black", markersize=3.5)
+                ax.plot(r + 0.85, y + 0.8, "o", color=c["streak"], markersize=3.5)
             opponent = problem.teams[abs(entry) - 1]
             ax.text(r + 0.5, y + 0.5, opponent if len(opponent) <= 5 else opponent[:4] + ".",
-                    ha="center", va="center", fontsize=7.5, color="white")
-    ax.axvline(rounds / 2, color="black", linewidth=1.5, linestyle="--")
+                    ha="center", va="center", fontsize=7.5,
+                    color=c["text_home"] if home else c["text_away"])
+    ax.axvline(rounds / 2, color=c["mirror"], linewidth=1.5, linestyle="--")
     ax.set_xlim(0, rounds)
     ax.set_ylim(0, n)
     ax.set_xticks([r + 0.5 for r in range(rounds)], [f"R{r + 1}" for r in range(rounds)], fontsize=8)
@@ -689,8 +698,8 @@ def schedule_chart(problem: TournamentProblem, chromosome: Chromosome, title: st
     legend = [Patch(facecolor=home_colour, label="home (cell = opponent)"),
               Patch(facecolor=away_colour, label="away (cell = host)")]
     if problem.unavailable:
-        legend += [Patch(facecolor="white", edgecolor="#d62728", linewidth=2, label="venue conflict"),
-                   Patch(facecolor="white", edgecolor="#555555", hatch="///", label="venue unavailable, team away")]
+        legend += [Patch(facecolor="white", edgecolor=c["conflict"], linewidth=2, label="venue conflict"),
+                   Patch(facecolor="white", edgecolor=c["blocked"], hatch="///", label="venue unavailable, team away")]
     ax.legend(handles=legend, loc="upper center", bbox_to_anchor=(0.5, -0.07 if n > 6 else -0.12),
               ncol=len(legend), fontsize=8, frameon=False)
     ax.set_title(title or "Schedule (dashed line: start of the mirrored second half)", fontsize=10)

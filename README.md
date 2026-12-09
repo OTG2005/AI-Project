@@ -35,7 +35,7 @@ python sports_tournament_algorithms_Code.py --algorithm all --teams 6
 python sports_tournament_algorithms_Code.py --dataset data/circ6.json --algorithm hill --max-evals 5000 --show-schedule
 ```
 
-**Draw the best schedule as a chart** (blue = home, orange = away, red border = home game at an unavailable venue). This needs matplotlib:
+**Draw the best schedule as a chart** (blue = home, orange = away, red border = home game at an unavailable venue; the GUI uses a softer blue and sand). This needs matplotlib:
 
 ```
 python sports_tournament_algorithms_Code.py --dataset data/avail10.json --algorithm sa --max-evals 20000 --chart-dir charts
@@ -192,6 +192,7 @@ AI-Project/
 ├── sports_tournament_algorithms_Code.py   ← THE main code: model, fitness, GA, MA, checker, command line
 ├── gui/
 │   └── app.py                             ← Streamlit GUI (streamlit run gui/app.py); calls only the main file
+├── .streamlit/config.toml                 ← the GUI's calm colour theme (read when started from the repo root)
 ├── tests/
 │   ├── test_main_code.py                  ← M1–M5 tests (Lab 7 check() style)
 │   └── test_gui.py                        ← GUI tests with Streamlit's AppTest
@@ -255,7 +256,7 @@ The additions of §6.2 stay within the labs: venue availability is one more fitn
 
 | # | Item | Required by | What was built | How it was tested |
 |---|---|---|---|---|
-| T1 | **GUI** (M7) | Template §2.2 and §5.5 | Streamlit app [`gui/app.py`](gui/app.py) with five tabs: League, Algorithm, Run and results, Compare, Export. It calls only the main file. Screenshots in [`report/gui_screenshots/`](report/gui_screenshots/) | `tests/test_gui.py` (12 checks with Streamlit's AppTest: run, compare, example file, five downloads, exported CSV rebuilt and checked); also tried by hand in the browser |
+| T1 | **GUI** (M7) | Template §2.2 and §5.5 | Streamlit app [`gui/app.py`](gui/app.py) with five tabs: League, Algorithm, Run and results, Compare, Export. It calls only the main file. Layout follows the 12 principles of design (cards, status strip, one calm palette in `.streamlit/config.toml`). Screenshots in [`report/gui_screenshots/`](report/gui_screenshots/) | `tests/test_gui.py` (12 checks with Streamlit's AppTest: run, compare, example file, five downloads, exported CSV rebuilt and checked); also tried by hand in the browser |
 | T2 | **Visual scheduling chart** | Project description | `schedule_chart(problem, chromosome)`: teams × rounds, blue home / orange away, opponent in each cell, red border = venue conflict, hatching = venue unavailable while the team is away, dot = streak too long. In the GUI and with `--chart-dir` | Checked by eye against the text table and the conflicts count; the GUI test renders it |
 | T3 | **Venue availability** (M3 stretch goal) | Project description | Optional `unavailable` list in the league file; `f = travel + λ·(V + C)`; venue conflicts shown everywhere (CLI, JSON, GUI, CSV). League [`data/avail10.json`](data/avail10.json) | `test_venue_availability`: hand-computed f for a blocked home game (63) and a blocked away game (no conflict), file parsing, AV10 runs. `avail` experiment: 60 runs |
 | T4 | Rest periods and game times | Project description | Not modelled, by design: each round is one date, so every team has the same rest, and the streak limit spreads home and away games. Stated in report §6.5 | — |

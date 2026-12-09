@@ -39,7 +39,7 @@ def main():
     check("single run: no error", [e.value for e in at.exception], [])
     metrics = {m.label: m.value for m in at.metric}
     check("single run: the six result numbers are shown",
-          sorted(metrics), sorted(["Fitness f", "Travel", "Streak violations", "Venue conflicts", "Evaluations", "Time"]))
+          {"Fitness f", "Travel", "Streak violations", "Venue conflicts", "Evaluations", "Time"} <= set(metrics), True)
     check("single run: the checker confirms the schedule", any(s.value.startswith("Checked") for s in at.success), True)
 
     [b for b in at.button if b.label == "Run the comparison"][0].click().run()

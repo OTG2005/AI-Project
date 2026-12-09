@@ -1,10 +1,18 @@
 """Streamlit GUI for the Sports Scheduler (template sections 2.2 and 5.5).
 
-Run from the repository root:
+Run from the repository root (so Streamlit also picks up .streamlit/config.toml, the calm theme):
     streamlit run gui/app.py
 
 The GUI holds no algorithm code: it only calls sports_tournament_algorithms_Code.py.
 Tabs: 1 League, 2 Algorithm, 3 Run and results, 4 Compare, 5 Export.
+
+Layout follows the 12 principles of design (contrast, balance, emphasis, proportion, hierarchy,
+repetition, rhythm, pattern, white space, movement, variety, unity):
+  * one calm palette (below and in .streamlit/config.toml) is used everywhere (unity, repetition);
+  * every tab has the same shape: a heading, a one-line hint, then bordered cards (pattern, rhythm);
+  * the controls sit in a narrow card on the left and the output on the right (balance);
+  * the key numbers are large metrics, details go into expanders and captions (hierarchy, emphasis);
+  * a status strip at the top reads left to right: league -> algorithm -> result (movement).
 """
 from __future__ import annotations
 
@@ -24,8 +32,49 @@ sys.path.insert(0, str(ROOT))
 import sports_tournament_algorithms_Code as F  # noqa: E402
 
 LABELS = F.ALGORITHM_LABELS
-COLOURS = {"ga": "#1f4e79", "sa": "#c55a11", "tabu": "#548235", "hill": "#7030a0",
-           "great_deluge": "#bf9000", "vns": "#2e9fb5"}
+
+# ---------------------------------------------------------------------------------------
+# Calm palette, shared by the theme file, the charts and the small amount of CSS below
+# ---------------------------------------------------------------------------------------
+INK, MUTED, BACKGROUND, CARD, LINE = "#2e3b40", "#6b7b80", "#f5f7f4", "#ffffff", "#d5ded8"
+ACCENT = "#3f7d78"
+COLOURS = {"ga": "#5b7c99", "sa": "#c98b6b", "tabu": "#7fa087", "hill": "#9a85b0",
+           "great_deluge": "#bfa35f", "vns": "#5fa3a6"}
+SCHEDULE_PALETTE = {"home": "#8fb3cc", "away": "#ecd1ae", "text_home": INK, "text_away": INK,
+                    "gap": CARD, "conflict": "#c0645a", "blocked": MUTED, "streak": INK,
+                    "mirror": MUTED}
+DESCRIPTIONS = {
+    "ga": "Selection, order crossover and mutation only (Lab 7).",
+    "sa": "GA, then every child is improved by a short simulated-annealing run (Lab 7, memetic note).",
+    "hill": "GA, then every child is improved by sampled first-improvement hill climbing (Labs 5 and 7).",
+    "tabu": "GA, then a short tabu search on every child. Not covered in the labs.",
+    "great_deluge": "GA, then a short great-deluge search on every child. Not covered in the labs.",
+    "vns": "GA, then variable neighbourhood search on every child. Not covered in the labs.",
+}
+
+plt.rcParams.update({
+    "figure.facecolor": CARD, "axes.facecolor": CARD, "savefig.facecolor": CARD,
+    "axes.edgecolor": LINE, "axes.labelcolor": INK, "text.color": INK,
+    "xtick.color": MUTED, "ytick.color": MUTED, "axes.titlecolor": INK,
+    "grid.color": LINE, "font.size": 9,
+})
+
+CSS = f"""
+<style>
+  .block-container {{ padding-top: 2.2rem; max-width: 1250px; }}
+  h1 {{ font-weight: 650; letter-spacing: -0.01em; }}
+  .subtitle {{ color: {MUTED}; margin-top: -0.6rem; margin-bottom: 1.2rem; }}
+  .step {{ background: {CARD}; border: 1px solid {LINE}; border-radius: 0.6rem;
+           padding: 0.7rem 1rem; height: 100%; }}
+  .step .label {{ color: {MUTED}; font-size: 0.78rem; text-transform: uppercase;
+                  letter-spacing: 0.06em; }}
+  .step .value {{ color: {INK}; font-weight: 600; font-size: 1.02rem; }}
+  .step.done {{ border-left: 4px solid {ACCENT}; }}
+  .step.todo {{ border-left: 4px solid {LINE}; }}
+  .hint {{ color: {MUTED}; margin-top: -0.4rem; margin-bottom: 0.8rem; }}
+  button[data-baseweb="tab"] p {{ font-size: 0.98rem; }}
+</style>
+"""
 
 
 # ---------------------------------------------------------------------------------------
@@ -94,17 +143,23 @@ def baseline_text(problem) -> str:
     return text + "."
 
 
-def convergence_figure(results: list[dict]):
-    fig, ax = plt.subplots(figsize=(8, 3.6))
+def schedule_figure(problem, chromosome, title: str):
+    return F.schedule_chart(problem, chromosome, title, palette=SCHEDULE_PALETTE)
+
+
+def convergence_figure(results: list[dict], width: float = 8):
+    fig, ax = plt.subplots(figsize=(width, 3.4))
     for result in results:
         xs = [h["evaluations"] for h in result["history"]]
         ys = [h["best_fitness"] for h in result["history"]]
-        ax.plot(xs, ys, color=COLOURS[result["name"]], label=LABELS[result["name"]], lw=1.6)
+        ax.plot(xs, ys, color=COLOURS[result["name"]], label=LABELS[result["name"]], lw=2)
     ax.set_yscale("log")
     ax.set_xlabel("fitness evaluations used")
     ax.set_ylabel("best fitness so far (log)")
-    ax.grid(alpha=0.3)
-    ax.legend(fontsize=8)
+    ax.grid(alpha=0.7, linewidth=0.6)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.legend(fontsize=8, frameon=False)
     fig.tight_layout()
     return fig
 
@@ -128,79 +183,119 @@ def results_csv(rows: list[dict]) -> str:
     return out.getvalue()
 
 
+def heading(title: str, hint: str) -> None:
+    """Same opening for every tab: a heading and one muted line saying what to do (repetition)."""
+    st.subheader(title)
+    st.markdown(f"<div class='hint'>{hint}</div>", unsafe_allow_html=True)
+
+
+def step_card(column, label: str, value: str, done: bool) -> None:
+    column.markdown(f"<div class='step {'done' if done else 'todo'}'><div class='label'>{label}</div>"
+                    f"<div class='value'>{value}</div></div>", unsafe_allow_html=True)
+
+
 # ---------------------------------------------------------------------------------------
 # Page
 # ---------------------------------------------------------------------------------------
-st.set_page_config(page_title="Sports Scheduler", layout="wide")
+st.set_page_config(page_title="Sports Scheduler", page_icon="📅", layout="wide")
+st.markdown(CSS, unsafe_allow_html=True)
 st.title("Sports Scheduler")
-st.caption("Mirrored double round-robin leagues scheduled by a Genetic Algorithm and a Memetic "
-           "Algorithm. Group 36, 26CSCI05I Logic and Artificial Intelligence.")
+st.markdown("<div class='subtitle'>Mirrored double round-robin leagues scheduled by a Genetic Algorithm "
+            "and a Memetic Algorithm · Group 36, 26CSCI05I Logic and Artificial Intelligence</div>",
+            unsafe_allow_html=True)
 state = st.session_state
+status_strip = st.empty()          # filled at the end of the script, once every tab has run
 
 tab_league, tab_algorithm, tab_run, tab_compare, tab_export = st.tabs(
     ["1 · League", "2 · Algorithm", "3 · Run and results", "4 · Compare", "5 · Export"])
 
 # 1. League ------------------------------------------------------------------------------
 with tab_league:
-    st.subheader("Choose the league")
-    source = st.radio("League source", ["Generate", "Example file", "Upload a JSON file"], horizontal=True)
+    heading("Choose the league", "Generate a league, pick an example file, or upload your own JSON file.")
+    left, right = st.columns([1, 2], gap="large")
     data, error = None, None
-    if source == "Generate":
-        c1, c2, c3 = st.columns(3)
-        n = c1.number_input("Number of teams (even, at least 4)", 4, 30, 10, step=2)
-        kind = c2.selectbox("Distances", ["Circular (teams on a circle)", "Constant (every pair 1 apart)"])
-        streak = c3.number_input("Longest allowed home or away run", 1, 10, 3)
-        data = generated_league(int(n), kind)
-        data["max_streak"] = int(streak)
-    elif source == "Example file":
-        files = sorted((ROOT / "data").glob("*.json"))
-        chosen = st.selectbox("File in data/", files, format_func=lambda p: p.name)
-        data = json.loads(chosen.read_text(encoding="utf-8"))
-    else:
-        upload = st.file_uploader("League JSON file (format in README, section 3)", type="json")
-        if upload is not None:
-            try:
-                data = json.loads(upload.getvalue().decode("utf-8"))
-            except (ValueError, UnicodeDecodeError) as exc:
-                error = f"Could not read the file: {exc}"
+    with left, st.container(border=True):
+        source = st.radio("League source", ["Generate", "Example file", "Upload a JSON file"])
+        if source == "Generate":
+            n = st.number_input("Number of teams (even, at least 4)", 4, 30, 10, step=2)
+            kind = st.selectbox("Distances", ["Circular (teams on a circle)", "Constant (every pair 1 apart)"])
+            streak = st.number_input("Longest allowed home or away run", 1, 10, 3)
+            data = generated_league(int(n), kind)
+            data["max_streak"] = int(streak)
+        elif source == "Example file":
+            files = sorted((ROOT / "data").glob("*.json"))
+            chosen = st.selectbox("File in data/", files, format_func=lambda p: p.name)
+            data = json.loads(chosen.read_text(encoding="utf-8"))
+        else:
+            upload = st.file_uploader("League JSON file (format in README, section 3)", type="json")
+            if upload is not None:
+                try:
+                    data = json.loads(upload.getvalue().decode("utf-8"))
+                except (ValueError, UnicodeDecodeError) as exc:
+                    error = f"Could not read the file: {exc}"
     if data is not None:
         try:
             problem = F.problem_from_dict(data)
             state.problem, state.league_name = problem, data.get("name", f"{problem.n}-team league")
         except (ValueError, KeyError, TypeError) as exc:
             error = f"This league is not valid: {exc}"
-    if error:
-        st.error(error)
-    if "problem" in state:
-        problem = state.problem
-        st.success(f"League ready: {state.league_name}: {problem.n} teams, {2 * (problem.n - 1)} rounds, "
-                   f"{problem.n * (problem.n - 1)} games, at most {problem.max_streak} home or away games "
-                   f"in a row, penalty λ = {problem.penalty_weight:g}.")
-        st.write("Distance matrix")
-        st.dataframe([{"team": name, **{other: problem.distances[i][j] for j, other in enumerate(problem.teams)}}
-                      for i, name in enumerate(problem.teams)], hide_index=True)
-        if problem.unavailable:
-            st.write("Venues unavailable (a home game here is a venue conflict)")
-            st.dataframe([{"team": problem.teams[t], "round": r + 1} for t, r in sorted(problem.unavailable)])
+    with right:
+        if error:
+            st.error(error)
+        if "problem" in state:
+            problem = state.problem
+            st.success(f"League ready: {state.league_name}: {problem.n} teams, {2 * (problem.n - 1)} rounds, "
+                       f"{problem.n * (problem.n - 1)} games.")
+            with st.container(border=True):
+                m = st.columns(4)
+                m[0].metric("Teams", problem.n)
+                m[1].metric("Rounds", 2 * (problem.n - 1))
+                m[2].metric("Longest run allowed", problem.max_streak)
+                m[3].metric("Penalty λ", f"{problem.penalty_weight:g}")
+            with st.expander("Distance matrix", expanded=problem.n <= 10):
+                st.dataframe([{"team": name, **{other: problem.distances[i][j]
+                                                for j, other in enumerate(problem.teams)}}
+                              for i, name in enumerate(problem.teams)], hide_index=True)
+            if problem.unavailable:
+                with st.expander(f"Unavailable venues ({len(problem.unavailable)})"):
+                    st.caption("A home game in one of these rounds is a venue conflict.")
+                    st.dataframe([{"team": problem.teams[t], "round": r + 1}
+                                  for t, r in sorted(problem.unavailable)], hide_index=True)
 
 # 2. Algorithm ---------------------------------------------------------------------------
 with tab_algorithm:
-    st.subheader("Choose the algorithm and its parameters")
-    algorithm = st.selectbox("Algorithm", list(LABELS), format_func=LABELS.get, index=1)
-    c1, c2, c3, c4 = st.columns(4)
-    settings = {
-        "population": c1.number_input("Population size P", 4, 200, 20),
-        "elites": c2.number_input("Elites E", 1, 20, 3),
-        "crossover": c3.slider("Crossover rate pc", 0.0, 1.0, 0.9, 0.05),
-        "mutation": c4.slider("Mutation rate pm", 0.0, 1.0, 0.5, 0.05),
-        "budget": c1.number_input("Evaluation budget (stops the run)", 100, 500_000, 20_000, step=1000),
-        "generations": c2.number_input("Maximum generations", 1, 1_000_000, 100_000),
-        "stall": c3.number_input("Stop after this many generations without improvement", 1, 1_000_000, 100_000),
-        "seed": c4.number_input("Random seed", 0, 10**6, 0),
-        "local_steps": c1.number_input("Local-search steps L (MA)", 1, 100, 8),
-        "hill_samples": c2.number_input("Hill climbing: neighbours sampled per step", 1, 50, 5),
-        "hill_sideways": c3.number_input("Hill climbing: sideways moves allowed", 0, 20, 2),
-    }
+    heading("Choose the algorithm and its parameters",
+            "The defaults match the report's experiments, except a smaller budget (20,000 instead of "
+            "50,000 evaluations) so a run finishes quickly.")
+    with st.container(border=True):
+        algorithm = st.selectbox("Algorithm", list(LABELS), format_func=LABELS.get, index=1)
+        st.caption(DESCRIPTIONS[algorithm])
+    ga_card, stop_card, ls_card = st.columns(3, gap="medium")
+    with ga_card, st.container(border=True):
+        st.markdown("**Genetic algorithm**")
+        population = st.number_input("Population size P", 4, 200, 20)
+        elites = st.number_input("Elites E", 1, 20, 3)
+        crossover = st.slider("Crossover rate pc", 0.0, 1.0, 0.9, 0.05)
+        mutation = st.slider("Mutation rate pm", 0.0, 1.0, 0.5, 0.05)
+    with stop_card, st.container(border=True):
+        st.markdown("**Stopping rules and seed**")
+        budget = st.number_input("Evaluation budget (stops the run)", 100, 500_000, 20_000, step=1000)
+        generations = st.number_input("Maximum generations", 1, 1_000_000, 100_000)
+        stall = st.number_input("Stop after this many generations without improvement", 1, 1_000_000, 100_000)
+        seed = st.number_input("Random seed", 0, 10**6, 0)
+    with ls_card, st.container(border=True):
+        st.markdown("**Local search (MA only)**")
+        local_steps, hill_samples, hill_sideways = 8, 5, 2
+        if algorithm == "ga":
+            st.caption("The plain GA has no local search, so there is nothing to set here.")
+        else:
+            local_steps = st.number_input("Local-search steps L", 1, 100, 8)
+        if algorithm == "hill":
+            hill_samples = st.number_input("Neighbours sampled per step K", 1, 50, 5)
+            hill_sideways = st.number_input("Sideways moves allowed S", 0, 20, 2)
+    settings = {"population": population, "elites": elites, "crossover": crossover, "mutation": mutation,
+                "budget": budget, "generations": generations, "stall": stall, "seed": seed,
+                "local_steps": local_steps, "hill_samples": hill_samples, "hill_sideways": hill_sideways}
     settings = {k: (float(v) if k in ("crossover", "mutation") else int(v)) for k, v in settings.items()}
     if settings["elites"] >= settings["population"]:
         st.error("Elites E must be smaller than the population size P.")
@@ -215,7 +310,7 @@ with tab_algorithm:
 
 # 3. Run and results ---------------------------------------------------------------------
 with tab_run:
-    st.subheader("Run and results")
+    heading("Run and results", "Run the algorithm chosen in tab 2 on the league chosen in tab 1.")
     ready = "problem" in state and state.settings["elites"] < state.settings["population"] \
         and state.settings["budget"] >= state.settings["population"]
     if not ready:
@@ -228,84 +323,120 @@ with tab_run:
         result, problem = state.run_result, state.run_problem
         score = result["evaluation"]
         baseline = problem.evaluate(problem.baseline())
-        cols = st.columns(6)
-        cols[0].metric("Fitness f", f"{score.fitness:g}", f"{score.fitness - baseline.fitness:g} vs baseline",
-                       delta_color="inverse")
-        cols[1].metric("Travel", f"{score.travel_distance:g}")
-        cols[2].metric("Streak violations", score.streak_violations)
-        cols[3].metric("Venue conflicts", score.venue_conflicts)
-        cols[4].metric("Evaluations", f"{result['fitness_evaluations']:,}")
-        cols[5].metric("Time", f"{result['execution_seconds']:.2f} s")
         if result["valid"]:
             st.success("Checked: every team plays once per round, every fixture is played once at each venue, "
                        "and the second half mirrors the first.")
         else:
             st.error("The schedule checker found problems: " + "; ".join(result["errors"]))
-        st.write("**Schedule** (blue = home, orange = away; each cell names the opponent)")
-        st.pyplot(F.schedule_chart(problem, result["best_chromosome"],
-                                   f"{LABELS[result['name']]}: travel {score.travel_distance:g}"))
-        with st.expander("Schedule as text"):
-            st.code(F.format_schedule(problem.schedule_table(result["best_chromosome"]), problem.teams))
-        st.write("**Convergence**")
-        st.pyplot(convergence_figure([result]))
-        st.dataframe([score_row(LABELS[result["name"]], score, result)], hide_index=True)
-        st.caption(baseline_text(problem))
+        with st.container(border=True):
+            cols = st.columns(6)
+            cols[0].metric("Fitness f", f"{score.fitness:g}", f"{score.fitness - baseline.fitness:g} vs baseline",
+                           delta_color="inverse")
+            cols[1].metric("Travel", f"{score.travel_distance:g}")
+            cols[2].metric("Streak violations", score.streak_violations)
+            cols[3].metric("Venue conflicts", score.venue_conflicts)
+            cols[4].metric("Evaluations", f"{result['fitness_evaluations']:,}")
+            cols[5].metric("Time", f"{result['execution_seconds']:.2f} s")
+            st.caption(baseline_text(problem))
+        with st.container(border=True):
+            st.markdown("**Schedule**")
+            st.caption("Blue = home, sand = away; each cell names the opponent. Dashed line: start of the "
+                       "mirrored second half. A dot marks a game that makes a run too long.")
+            st.pyplot(schedule_figure(problem, result["best_chromosome"],
+                                      f"{LABELS[result['name']]}: travel {score.travel_distance:g}"))
+            with st.expander("Schedule as text"):
+                st.code(F.format_schedule(problem.schedule_table(result["best_chromosome"]), problem.teams))
+        chart, details = st.columns([3, 2], gap="medium")
+        with chart, st.container(border=True):
+            st.markdown("**Convergence**")
+            st.pyplot(convergence_figure([result]))
+        with details, st.container(border=True):
+            st.markdown("**Run details**")
+            row = score_row(LABELS[result["name"]], score, result)
+            st.dataframe([{"measure": k, "value": f"{v:g}" if isinstance(v, float) else str(v)}
+                          for k, v in row.items()], hide_index=True)
 
 # 4. Compare -----------------------------------------------------------------------------
 with tab_compare:
-    st.subheader("GA and MA side by side")
-    st.write("Every algorithm gets the same league, parameters, seed and evaluation budget (tab 2).")
-    chosen = st.multiselect("Algorithms to compare", list(LABELS), default=["ga", "sa", "hill"],
-                            format_func=LABELS.get)
-    if not ready:
-        st.info("Choose a valid league (tab 1) and parameters (tab 2) first.")
-    elif chosen and st.button("Run the comparison", type="primary"):
-        progress = st.progress(0.0)
-        results = []
-        for i, name in enumerate(chosen):
-            results.append(run_algorithm(state.problem, name, state.settings))
-            progress.progress((i + 1) / len(chosen), text=f"Finished {LABELS[name]}")
-        state.compare_results, state.compare_problem = results, state.problem
+    heading("GA and MA side by side",
+            "Every algorithm gets the same league, parameters, seed and evaluation budget (tab 2).")
+    with st.container(border=True):
+        chosen = st.multiselect("Algorithms to compare", list(LABELS), default=["ga", "sa", "hill"],
+                                format_func=LABELS.get)
+        if not ready:
+            st.info("Choose a valid league (tab 1) and parameters (tab 2) first.")
+        elif chosen and st.button("Run the comparison", type="primary"):
+            progress = st.progress(0.0)
+            results = []
+            for i, name in enumerate(chosen):
+                results.append(run_algorithm(state.problem, name, state.settings))
+                progress.progress((i + 1) / len(chosen), text=f"Finished {LABELS[name]}")
+            progress.empty()
+            state.compare_results, state.compare_problem = results, state.problem
     if "compare_results" in state:
         results, problem = state.compare_results, state.compare_problem
-        rows = [score_row(LABELS[r["name"]], r["evaluation"], r) for r in results]
-        st.dataframe(rows, hide_index=True)
-        st.caption(baseline_text(problem))
         best = min(results, key=lambda r: r["evaluation"].fitness)
-        st.write(f"Lowest fitness: **{LABELS[best['name']]}** (f = {best['evaluation'].fitness:g}).")
-        st.pyplot(convergence_figure(results))
-        columns = st.columns(2)
+        with st.container(border=True):
+            st.markdown(f"Lowest fitness: **{LABELS[best['name']]}** (f = {best['evaluation'].fitness:g}).")
+            st.dataframe([score_row(LABELS[r["name"]], r["evaluation"], r) for r in results], hide_index=True)
+            st.caption(baseline_text(problem))
+        with st.container(border=True):
+            st.markdown("**Convergence**")
+            st.pyplot(convergence_figure(results, width=12))
+        columns = st.columns(2, gap="medium")
         for i, result in enumerate(results):
-            with columns[i % 2]:
-                st.pyplot(F.schedule_chart(problem, result["best_chromosome"],
-                                           f"{LABELS[result['name']]}: travel "
-                                           f"{result['evaluation'].travel_distance:g}"))
+            with columns[i % 2], st.container(border=True):
+                st.pyplot(schedule_figure(problem, result["best_chromosome"],
+                                          f"{LABELS[result['name']]}: travel "
+                                          f"{result['evaluation'].travel_distance:g}"))
 
 # 5. Export ------------------------------------------------------------------------------
 with tab_export:
-    st.subheader("Export")
+    heading("Export", "Download the schedules, the result tables and the chart.")
+    single, compared = st.columns(2, gap="medium")
     exported = False
     if "run_result" in state:
         result, problem = state.run_result, state.run_problem
         exported = True
-        st.write(f"Last single run: {LABELS[result['name']]}")
-        c1, c2, c3 = st.columns(3)
-        c1.download_button("Schedule (CSV)", schedule_csv(problem, result["best_chromosome"]),
-                           f"schedule_{result['name']}.csv", "text/csv")
-        c2.download_button("Results (CSV)", results_csv([score_row(LABELS[result["name"]], result["evaluation"], result)]),
-                           f"results_{result['name']}.csv", "text/csv")
-        figure = F.schedule_chart(problem, result["best_chromosome"], LABELS[result["name"]])
-        image = io.BytesIO()
-        figure.savefig(image, format="png", dpi=150)
-        c3.download_button("Schedule chart (PNG)", image.getvalue(), f"schedule_{result['name']}.png", "image/png")
+        with single, st.container(border=True):
+            st.markdown(f"**Last single run** · {LABELS[result['name']]}")
+            st.download_button("Schedule (CSV)", schedule_csv(problem, result["best_chromosome"]),
+                               f"schedule_{result['name']}.csv", "text/csv", width="stretch")
+            st.download_button("Results (CSV)",
+                               results_csv([score_row(LABELS[result["name"]], result["evaluation"], result)]),
+                               f"results_{result['name']}.csv", "text/csv", width="stretch")
+            figure = schedule_figure(problem, result["best_chromosome"], LABELS[result["name"]])
+            image = io.BytesIO()
+            figure.savefig(image, format="png", dpi=150)
+            st.download_button("Schedule chart (PNG)", image.getvalue(), f"schedule_{result['name']}.png",
+                               "image/png", width="stretch")
     if "compare_results" in state:
         results, problem = state.compare_results, state.compare_problem
         exported = True
-        st.write("Last comparison")
-        rows = [score_row(LABELS[r["name"]], r["evaluation"], r) for r in results]
-        st.download_button("Comparison results (CSV)", results_csv(rows), "comparison.csv", "text/csv")
-        all_schedules = "".join(f"# {LABELS[r['name']]}\n" + schedule_csv(problem, r["best_chromosome"])
-                                for r in results)
-        st.download_button("All compared schedules (CSV)", all_schedules, "comparison_schedules.csv", "text/csv")
+        with compared, st.container(border=True):
+            st.markdown(f"**Last comparison** · {len(results)} algorithms")
+            rows = [score_row(LABELS[r["name"]], r["evaluation"], r) for r in results]
+            st.download_button("Comparison results (CSV)", results_csv(rows), "comparison.csv", "text/csv",
+                               width="stretch")
+            all_schedules = "".join(f"# {LABELS[r['name']]}\n" + schedule_csv(problem, r["best_chromosome"])
+                                    for r in results)
+            st.download_button("All compared schedules (CSV)", all_schedules, "comparison_schedules.csv",
+                               "text/csv", width="stretch")
     if not exported:
         st.info("Run an algorithm (tab 3) or a comparison (tab 4) first.")
+
+# Status strip (top of the page): league -> algorithm -> last result -------------------------
+with status_strip.container():
+    s1, s2, s3 = st.columns(3, gap="small")
+    if "problem" in state:
+        step_card(s1, "1 · League", f"{state.league_name.split(':')[0]} · {state.problem.n} teams", True)
+    else:
+        step_card(s1, "1 · League", "not chosen yet", False)
+    step_card(s2, "2 · Algorithm", LABELS[state.algorithm], True)
+    if "run_result" in state:
+        last = state.run_result["evaluation"]
+        verdict = "feasible" if last.feasible else f"{last.streak_violations + last.venue_conflicts} penalties"
+        step_card(s3, "3 · Last result", f"travel {last.travel_distance:g} · {verdict}", True)
+    else:
+        step_card(s3, "3 · Last result", "no run yet", False)
+    st.write("")
