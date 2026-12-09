@@ -1,1 +1,2 @@
 matplotlib==3.11.2   # only for experiments/plot_results.py; the algorithms and tests need no packages
+streamlit==1.58.0    # only for the GUI (streamlit_app.py); brings pandas and altair with it
