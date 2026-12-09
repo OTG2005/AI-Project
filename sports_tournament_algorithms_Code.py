@@ -396,25 +396,34 @@ class MemeticAlgorithm(GeneticAlgorithm):
         }
         return methods[self.local_search](start, start_score)
 
-    def _simulated_annealing(self, start: Chromosome,
-                             score: Evaluation) -> tuple[Chromosome, Evaluation]:
+    def _simulated_annealing(self, start: Chromosome, score: Evaluation) -> tuple[Chromosome, Evaluation]:
         current, current_score = start.clone(), score
         best, best_score = current.clone(), current_score
-                                                                          
-                                           
-        temperature, alpha, moves_per_temperature, minimum_temperature = 2.0, 0.8, 5, 0.3
+        temperature = 2.0
+        cooling_rate = 0.8
+        moves_per_temperature = 5
+        minimum_temperature = 0.3
+
         while temperature > minimum_temperature:
             for _ in range(moves_per_temperature):
-                                                                           
                 move = "ha_flip" if self.rng.random() < 0.5 else "team_swap"
                 candidate = self.neighbour(current, move)
                 candidate_score = self.evaluate(candidate)
-                delta = candidate_score.fitness - current_score.fitness
-                if delta <= 0 or self.rng.random() < math.exp(-delta / temperature):
-                    current, current_score = candidate, candidate_score
+
+                fitness_change = candidate_score.fitness - current_score.fitness
+                accept_move = fitness_change <= 0
+                if not accept_move:
+                    acceptance_chance = math.exp(-fitness_change / temperature)
+                    accept_move = self.rng.random() < acceptance_chance
+                if not accept_move:
+                    continue
+
+                current, current_score = candidate, candidate_score
                 if current_score.fitness < best_score.fitness:
-                    best, best_score = current.clone(), current_score
-            temperature *= alpha
+              best, best_score = current.clone(), current_score
+
+      temperature *= cooling_rate
+
         return best, best_score
 
     def _tabu_search(self, start: Chromosome,
