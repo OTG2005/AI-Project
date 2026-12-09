@@ -21,6 +21,7 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+~$*                # Word/Office lock files
 
 # Large raw experiment logs (keep the summary CSVs and figures in results/)
 results/raw/

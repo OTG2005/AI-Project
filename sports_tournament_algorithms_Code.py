@@ -420,9 +420,9 @@ class MemeticAlgorithm(GeneticAlgorithm):
 
                 current, current_score = candidate, candidate_score
                 if current_score.fitness < best_score.fitness:
-              best, best_score = current.clone(), current_score
+                    best, best_score = current.clone(), current_score
 
-      temperature *= cooling_rate
+            temperature *= cooling_rate
 
         return best, best_score
 
