@@ -55,7 +55,7 @@ def main():
     app = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(app)
     F = app.F
-    P = F.load_problem(os.path.join(ROOT, "data", "avail10.json"), 0)
+    P = F.load_problem(os.path.join(ROOT, "data", "examples", "avail10.json"), 0)
     settings = dict(population=20, elites=3, crossover=0.9, mutation=0.5, budget=3000,
                     generations=10**6, stall=10**6, seed=0, local_steps=8, hill_samples=5, hill_sideways=2)
     result = app.run_algorithm(P, "sa", settings)

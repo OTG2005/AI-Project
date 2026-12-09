@@ -32,13 +32,13 @@ python sports_tournament_algorithms_Code.py --algorithm all --teams 6
 **Run one algorithm on your own league** (see §3 for the file format), print the best schedule as a table and check it:
 
 ```
-python sports_tournament_algorithms_Code.py --dataset data/circ6.json --algorithm hill --max-evals 5000 --show-schedule
+python sports_tournament_algorithms_Code.py --dataset data/examples/circ6.json --algorithm hill --max-evals 5000 --show-schedule
 ```
 
 **Draw the best schedule as a chart** (blue = home, orange = away, red border = home game at an unavailable venue; the GUI uses a softer blue and sand). This needs matplotlib:
 
 ```
-python sports_tournament_algorithms_Code.py --dataset data/avail10.json --algorithm sa --max-evals 20000 --chart-dir charts
+python sports_tournament_algorithms_Code.py --dataset data/examples/avail10.json --algorithm sa --max-evals 20000 --chart-dir charts
 ```
 
 **Open the GUI** (Streamlit). Install the packages once, then start it from the repository root; it opens in your browser at http://localhost:8501:
@@ -48,7 +48,27 @@ pip install -r requirements.txt
 streamlit run gui/app.py
 ```
 
-The GUI has five tabs: **1 League** (generate a league, pick a file from `data/`, or upload a JSON file), **2 Algorithm** (algorithm and parameters), **3 Run and results** (scores, checker verdict, schedule chart, convergence plot), **4 Compare** (several algorithms on the same league, seed and budget) and **5 Export** (schedule, results and chart as CSV/PNG downloads). It only calls functions of the main file. Screenshots are in [`report/gui_screenshots/`](report/gui_screenshots/).
+Or run every test with one command: `python scripts/run_all.py`.
+
+The GUI has five tabs: **1 League** (generate a league, pick an example or NL benchmark file from `data/`, or upload a JSON file), **2 Algorithm** (algorithm and parameters), **3 Run and results** (scores, checker verdict, schedule chart, convergence plot), **4 Compare** (several algorithms on the same league, seed and budget) and **5 Export** (schedule, results and chart as CSV/PNG downloads). It only calls functions of the main file. Screenshots are in [`report/figures/gui/`](report/figures/gui/). To open it without typing commands, see §1.1.
+
+### 1.1 Opening the GUI without the command line
+
+**On your own Windows computer:** after installing Python and the packages once (`pip install -r requirements.txt`), double-click [`run_gui.bat`](run_gui.bat). It starts the GUI and opens it in your browser; close the black window to stop it.
+
+**Online, with Streamlit Community Cloud (free):** the GUI runs on Streamlit's servers and anyone with the link can use it in a browser, with nothing installed.
+
+1. Make sure the version you want to show is pushed to `main` on GitHub.
+2. Sign in at [share.streamlit.io](https://share.streamlit.io) with the GitHub account that owns the repository, and allow Streamlit to read your repositories.
+3. Click **Create app**, then **Deploy a public app from GitHub**, and fill in:
+   - Repository: `OTG2005/AI-Project`
+   - Branch: `main`
+   - Main file path: `gui/app.py`
+   - App URL: choose a name, for example `sports-scheduler-g36`
+4. Under **Advanced settings**, choose Python **3.13** (the version we tested with). No secrets are needed.
+5. Click **Deploy**. Streamlit installs `requirements.txt` and reads the theme from `.streamlit/config.toml`. The first start takes a few minutes; after that the app is at `https://<your-name>.streamlit.app`.
+
+Every push to `main` updates the app automatically. If it fails to start, open **Manage app** (bottom right of the app page) to see the log. A free app goes to sleep after a period without visitors; the next visitor wakes it with one click.
 
 **Run the tests.** Every line prints PASS or FAIL, as in Lab 7:
 
@@ -74,8 +94,8 @@ python experiments/plot_results.py
 - `calib` tries population P ∈ {20, 30, 40} × mutation pm ∈ {0.25, 0.5, 0.8} on CIRC10, using the GA and MA+SA, 3 seeds each.
 - `main` runs 540 runs: 6 algorithms × 9 instances × 10 seeds, each with a budget of 50,000 evaluations. It takes about 25 minutes on 4 cores.
 - `memory` measures peak memory with `tracemalloc`.
-- `nl` runs the NL4–NL16 benchmark leagues (`data/nl/`): 6 algorithms × 7 leagues × 10 seeds.
-- `avail` runs the AV10 league with unavailable venues (`data/avail10.json`): 6 algorithms × 10 seeds.
+- `nl` runs the NL4–NL16 benchmark leagues (`data/benchmarks/nl/`): 6 algorithms × 7 leagues × 10 seeds.
+- `avail` runs the AV10 league with unavailable venues (`data/examples/avail10.json`): 6 algorithms × 10 seeds.
 - `plot_results.py` writes `results/figures/*.png` and `summary.json`.
 
 `main` and `memory` use P = 20 and pm = 0.5 by default, the best calibration setting. You can pass other values: `main 30 0.25`.
@@ -150,7 +170,7 @@ Use `--max-evals` for a fair comparison. The local searches spend extra evaluati
 
 ## 3. Input and output files
 
-**League file** (`--dataset`). Example: [`data/circ6.json`](data/circ6.json).
+**League file** (`--dataset`). Example: [`data/examples/circ6.json`](data/examples/circ6.json).
 
 ```json
 {
@@ -166,7 +186,7 @@ Use `--max-evals` for a fair comparison. The local searches spend extra evaluati
 - The distance matrix must be square, symmetric, non-negative, with zeros on the diagonal.
 - `max_streak`, `penalty_weight` and `unavailable` are optional.
 - `unavailable` lists the rounds (1 … 2(n − 1)) in which a team's venue cannot host; `team` is a name from `teams` or a number from 1 to n.
-- Other examples: [`data/avail10.json`](data/avail10.json) (10 teams on a circle, each venue unavailable in 2 rounds) and [`data/nl/NL4.json`](data/nl/) … `NL16.json`, the National League benchmark distances from the RobinX repository, with the best known mirrored travel and lower bound stored in each file.
+- Other examples: [`data/examples/avail10.json`](data/examples/avail10.json) (10 teams on a circle, each venue unavailable in 2 rounds) and [`data/benchmarks/nl/NL4.json`](data/benchmarks/nl/) … `NL16.json`, the National League benchmark distances from the RobinX repository, with the best known mirrored travel and lower bound stored in each file.
 
 **Output** (`--output`): one JSON file. For the baseline and for each algorithm it holds:
 - fitness, travel, number of streak violations and number of venue conflicts;
@@ -176,12 +196,12 @@ Use `--max-evals` for a fair comparison. The local searches spend extra evaluati
 - the best fitness after every generation.
 
 **Experiment results** (`results/`), all used in the report:
-- `calibration.csv`;
-- `experiments.csv`: one row per run, with time, evaluations, generations, fitness, travel, violations, validity and a re-scoring check;
-- `memory.csv`;
-- `nl_benchmarks.csv` and `availability.csv`: same columns as `experiments.csv`;
-- `histories.json`: convergence curves for seed 0;
-- `figures/`.
+- `csv/calibration.csv`;
+- `csv/experiments.csv`: one row per run, with time, evaluations, generations, fitness, travel, violations, validity and a re-scoring check;
+- `csv/memory.csv`;
+- `csv/nl_benchmarks.csv` and `csv/availability.csv`: same columns as `experiments.csv`;
+- `logs/histories.json`: convergence curves for seed 0; `logs/memory_log.txt`: the log of the memory runs;
+- `figures/`: the report's charts and `summary.json`.
 
 ---
 
@@ -193,21 +213,34 @@ AI-Project/
 ├── gui/
 │   └── app.py                             ← Streamlit GUI (streamlit run gui/app.py); calls only the main file
 ├── .streamlit/config.toml                 ← the GUI's calm colour theme (read when started from the repo root)
+├── run_gui.bat                            ← Windows: double-click to open the GUI in the browser
 ├── tests/
 │   ├── test_main_code.py                  ← M1–M5 tests (Lab 7 check() style)
 │   └── test_gui.py                        ← GUI tests with Streamlit's AppTest
 ├── experiments/
-│   ├── run_experiments.py                 ← calibration, 540-run comparison, memory, NL and availability runs → results/*.csv
+│   ├── run_experiments.py                 ← calibration, 540-run comparison, memory, NL and availability runs → results/csv/
 │   └── plot_results.py                    ← figures and summary from results/ (matplotlib)
+├── scripts/
+│   └── run_all.py                         ← all tests in one command (--experiments: also every experiment and figure)
 ├── data/
-│   ├── circ6.json                         ← example league file
-│   ├── avail10.json                       ← 10-team league with unavailable venues
-│   └── nl/NL4.json … NL16.json            ← NL benchmark leagues (RobinX)
-├── results/                               ← CSVs, convergence histories, figures used in the report
-├── report/                                ← Phase 2 report DRAFT (.docx and .pdf) and gui_screenshots/
+│   ├── examples/                          ← circ6.json (small example), avail10.json (unavailable venues)
+│   └── benchmarks/nl/                     ← NL4.json … NL16.json (RobinX benchmark leagues)
+├── results/
+│   ├── csv/                               ← one row per run for every experiment
+│   ├── logs/                              ← convergence histories and the memory-run log
+│   └── figures/                           ← the report's charts and summary.json
+├── report/
+│   ├── G36_P11_Phase2_Report_DRAFT.docx / .pdf
+│   ├── drafts/                            ← older or alternative versions of the report
+│   ├── figures/                           ← gui/ screenshots, diagrams/, phase1/ figures, schedule chart
+│   └── build/                             ← scripts that rebuild the report .docx (see §4.1)
 ├── requirements.txt                       ← matplotlib and streamlit (not needed for the algorithms or the main tests)
 └── README.md
 ```
+
+### 4.1 Rebuilding the report
+
+`report/build/build_report.py` writes `report/G36_P11_Phase2_Report_DRAFT.docx` from the text in `content_static.py` and `content_results.py`, the figures in `report/figures/` and `results/figures/`, and the numbers in `results/csv/`. It **overwrites** the draft, so any changes made by hand in Word are lost; set `REPORT_OUT_DIR` to build somewhere else. It needs the course's report template unzipped into `report/build/template/`, which git ignores because it is course material. `report_numbers.py` recomputes `data/extra.json` (permutation tests and NL gaps), and `draw_figs.py` redraws the two diagrams. These scripts were written with an AI assistant; see the report's Appendix D.
 
 ---
 
@@ -241,12 +274,12 @@ The additions of §6.2 stay within the labs: venue availability is one more fitn
 |---|---|---|---|
 | M1 | Schedule builder and checker | ✅ Done | `decode`, `schedule_table`, `schedule_errors` / `is_valid`. Tests: base rounds checked by hand for n = 4 and the Phase 1 Fig. 4.2 example; 11 hand-broken schedules all rejected; 10,000 random chromosomes for every n from 4 to 20 all valid |
 | M2 | Fitness with hand-checked cases | ✅ Done | `evaluate`. Tests: Fig. 4.2 gives 53 trips and **50 after the H/A flip**; an n = 4 schedule worked out on paper gives 17 trips; streaks longer than 3 are counted; λ is larger than any possible travel |
-| M3 | Instances | ✅ Done | Generated constant-distance (CON) and circular (CIRC) leagues for n = 6, 10, 14, 16, 18; the NL4–NL16 benchmark leagues (`data/nl/`); a league with unavailable venues (`data/avail10.json`); a JSON loader for any league (`--dataset`) |
+| M3 | Instances | ✅ Done | Generated constant-distance (CON) and circular (CIRC) leagues for n = 6, 10, 14, 16, 18; the NL4–NL16 benchmark leagues (`data/benchmarks/nl/`); a league with unavailable venues (`data/examples/avail10.json`); a JSON loader for any league (`--dataset`) |
 | M4 | GA | ✅ Done | `GeneticAlgorithm`. Tests: best schedule valid, best fitness never gets worse, same seed gives the same run, every evaluation counted, stops on the budget |
 | M5 | MA | ✅ Done | `MemeticAlgorithm` with hill climbing and SA, plus the three extras of §5. Tests: the local search never returns a worse or invalid child (150 children); same checks as M4 |
 | M6 | Experiments | ✅ Done (10 seeds) | Calibration of P × pm; 540 runs on the generated leagues, 420 on NL4–NL16 and 60 on AV10, all with an equal budget of 50,000 evaluations; all 1,020 schedules valid with 0 streak violations; time, memory, success rate, quality, convergence; exact permutation tests GA vs MA+SA (all 184,756 splits of 20 runs). Results in `results/`, figures from `plot_results.py` |
 | — | Baseline comparison (project requirement) | ✅ Done | Circle-method baseline in every run of the command line. On 6 teams it gets f = 318 (50 trips and 4 violations); every algorithm gets 48 trips with no violations |
-| — | Parameter-setting results (project requirement) | ✅ Done | `results/calibration.csv`, report Table 4.2 |
+| — | Parameter-setting results (project requirement) | ✅ Done | `results/csv/calibration.csv`, report Table 4.2 |
 | M7 | GUI | ✅ Done | Streamlit app `gui/app.py`, five tabs, tested by `tests/test_gui.py` (§6.2 T1) |
 | M8 | Report | 🟡 Draft | [`report/G36_P11_Phase2_Report_DRAFT.docx`](report/G36_P11_Phase2_Report_DRAFT.docx) and `.pdf`: sections 1–8 filled with the 10-seed, NL, AV10 and GUI results (body 35 pages), appendices blank. See §6.3 |
 
@@ -256,12 +289,12 @@ The additions of §6.2 stay within the labs: venue availability is one more fitn
 
 | # | Item | Required by | What was built | How it was tested |
 |---|---|---|---|---|
-| T1 | **GUI** (M7) | Template §2.2 and §5.5 | Streamlit app [`gui/app.py`](gui/app.py) with five tabs: League, Algorithm, Run and results, Compare, Export. It calls only the main file. Layout follows the 12 principles of design (cards, status strip, one calm palette in `.streamlit/config.toml`). Screenshots in [`report/gui_screenshots/`](report/gui_screenshots/) | `tests/test_gui.py` (12 checks with Streamlit's AppTest: run, compare, example file, five downloads, exported CSV rebuilt and checked); also tried by hand in the browser |
+| T1 | **GUI** (M7) | Template §2.2 and §5.5 | Streamlit app [`gui/app.py`](gui/app.py) with five tabs: League, Algorithm, Run and results, Compare, Export. It calls only the main file. Layout follows the 12 principles of design (cards, status strip, one calm palette in `.streamlit/config.toml`). Screenshots in [`report/figures/gui/`](report/figures/gui/) | `tests/test_gui.py` (12 checks with Streamlit's AppTest: run, compare, example file, five downloads, exported CSV rebuilt and checked); also tried by hand in the browser |
 | T2 | **Visual scheduling chart** | Project description | `schedule_chart(problem, chromosome)`: teams × rounds, blue home / orange away, opponent in each cell, red border = venue conflict, hatching = venue unavailable while the team is away, dot = streak too long. In the GUI and with `--chart-dir` | Checked by eye against the text table and the conflicts count; the GUI test renders it |
-| T3 | **Venue availability** (M3 stretch goal) | Project description | Optional `unavailable` list in the league file; `f = travel + λ·(V + C)`; venue conflicts shown everywhere (CLI, JSON, GUI, CSV). League [`data/avail10.json`](data/avail10.json) | `test_venue_availability`: hand-computed f for a blocked home game (63) and a blocked away game (no conflict), file parsing, AV10 runs. `avail` experiment: 60 runs |
+| T3 | **Venue availability** (M3 stretch goal) | Project description | Optional `unavailable` list in the league file; `f = travel + λ·(V + C)`; venue conflicts shown everywhere (CLI, JSON, GUI, CSV). League [`data/examples/avail10.json`](data/examples/avail10.json) | `test_venue_availability`: hand-computed f for a blocked home game (63) and a blocked away game (no conflict), file parsing, AV10 runs. `avail` experiment: 60 runs |
 | T4 | Rest periods and game times | Project description | Not modelled, by design: each round is one date, so every team has the same rest, and the streak limit spreads home and away games. Stated in report §6.5 | — |
 | T5 | 10 seeds | Plan M6 | `SEEDS = range(10)`; `main` rerun: 540 runs; report tables and permutation tests redone | All 540 schedules valid, re-scored equal |
-| T6 | Benchmark instances (NL4–NL16) | Plan M3 | [`data/nl/`](data/nl/): distances from the RobinX repository with the best known mirrored value and lower bound in each file; `nl` experiment: 420 runs | `test_nl_benchmarks`: sizes and symmetry, and an exhaustive search of NL4 gives the proven optimum 8,276 |
+| T6 | Benchmark instances (NL4–NL16) | Plan M3 | [`data/benchmarks/nl/`](data/benchmarks/nl/): distances from the RobinX repository with the best known mirrored value and lower bound in each file; `nl` experiment: 420 runs | `test_nl_benchmarks`: sizes and symmetry, and an exhaustive search of NL4 gives the proven optimum 8,276 |
 
 **Still the team's decision:** T7, whether to keep tabu search, great deluge and VNS as marked extras (they are not in the labs, §5) or drop them and compare GA, MA+Hill and MA+SA only.
 

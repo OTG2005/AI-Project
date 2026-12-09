@@ -231,7 +231,7 @@ def test_venue_availability():
             check(f"bad unavailable entry {bad} is refused", "accepted", "ValueError")
         except ValueError:
             check(f"bad unavailable entry {bad} is refused", "ValueError", "ValueError")
-    P = F.load_problem(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "avail10.json"), 0)
+    P = F.load_problem(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "examples", "avail10.json"), 0)
     settings = dict(population_size=20, mutation_rate=0.5, generations=10**6, stall_limit=10**6,
                     seed=0, max_evaluations=20_000)
     sa = F.MemeticAlgorithm(P, **settings, local_search="sa").run()["evaluation"]
@@ -245,7 +245,7 @@ def test_venue_availability():
 
 def test_nl_benchmarks():
     import itertools
-    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "nl")
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "benchmarks", "nl")
     for n in range(4, 17, 2):
         P = F.load_problem(os.path.join(folder, f"NL{n}.json"), 0)
         check(f"NL{n}: {n} teams, symmetric distances, ATL-NYM = 745",

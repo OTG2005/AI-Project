@@ -223,7 +223,8 @@ with tab_league:
             data = generated_league(int(n), kind)
             data["max_streak"] = int(streak)
         elif source == "Example file":
-            files = sorted((ROOT / "data").glob("*.json"))
+            files = sorted((ROOT / "data" / "examples").glob("*.json")) + sorted(
+                (ROOT / "data" / "benchmarks" / "nl").glob("*.json"), key=lambda p: int(p.stem[2:]))
             chosen = st.selectbox("File in data/", files, format_func=lambda p: p.name)
             data = json.loads(chosen.read_text(encoding="utf-8"))
         else:

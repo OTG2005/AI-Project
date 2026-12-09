@@ -1,0 +1,451 @@
+{
+ "tests": [
+  [
+   "CON6",
+   48.0,
+   48.0,
+   1.0
+  ],
+  [
+   "CON10",
+   137.9,
+   133.6,
+   9.742579402022126e-05
+  ],
+  [
+   "CON14",
+   279.9,
+   275.6,
+   0.014083439780034207
+  ],
+  [
+   "CON16",
+   370.9,
+   366.2,
+   0.024832752386931955
+  ],
+  [
+   "CON18",
+   470.0,
+   471.7,
+   0.5313278053216134
+  ],
+  [
+   "CIRC6",
+   73.6,
+   72.0,
+   0.0030959752321981426
+  ],
+  [
+   "CIRC10",
+   332.6,
+   321.4,
+   0.021000671155469917
+  ],
+  [
+   "CIRC14",
+   939.4,
+   921.4,
+   0.0540713156812228
+  ],
+  [
+   "CIRC18",
+   2047.6,
+   2038.4,
+   0.562569009937431
+  ]
+ ],
+ "nl": {
+  "4": {
+   "best_known": 8276,
+   "algs": {
+    "ga": {
+     "mean": 8276.0,
+     "best": 8276.0,
+     "sd": 0.0,
+     "feasible": true,
+     "time": 1326.69
+    },
+    "sa": {
+     "mean": 8276.0,
+     "best": 8276.0,
+     "sd": 0.0,
+     "feasible": true,
+     "time": 951.83
+    },
+    "tabu": {
+     "mean": 8276.0,
+     "best": 8276.0,
+     "sd": 0.0,
+     "feasible": true,
+     "time": 962.19
+    },
+    "hill": {
+     "mean": 8276.0,
+     "best": 8276.0,
+     "sd": 0.0,
+     "feasible": true,
+     "time": 942.28
+    },
+    "great_deluge": {
+     "mean": 8276.0,
+     "best": 8276.0,
+     "sd": 0.0,
+     "feasible": true,
+     "time": 1008.15
+    },
+    "vns": {
+     "mean": 8276.0,
+     "best": 8276.0,
+     "sd": 0.0,
+     "feasible": true,
+     "time": 978.37
+    }
+   }
+  },
+  "6": {
+   "best_known": 26588,
+   "algs": {
+    "ga": {
+     "mean": 26701.1,
+     "best": 26588.0,
+     "sd": 60.93429977351745,
+     "feasible": true,
+     "time": 2332.3
+    },
+    "sa": {
+     "mean": 26597.1,
+     "best": 26588.0,
+     "sd": 28.77672670753225,
+     "feasible": true,
+     "time": 1894.76
+    },
+    "tabu": {
+     "mean": 26615.3,
+     "best": 26588.0,
+     "sd": 43.95717613010796,
+     "feasible": true,
+     "time": 1971.24
+    },
+    "hill": {
+     "mean": 26600.6,
+     "best": 26588.0,
+     "sd": 39.84469851812158,
+     "feasible": true,
+     "time": 2032.79
+    },
+    "great_deluge": {
+     "mean": 26647.9,
+     "best": 26588.0,
+     "sd": 64.04937331638946,
+     "feasible": true,
+     "time": 2030.02
+    },
+    "vns": {
+     "mean": 26619.0,
+     "best": 26588.0,
+     "sd": 50.92041721047549,
+     "feasible": true,
+     "time": 1944.46
+    }
+   }
+  },
+  "8": {
+   "best_known": 41928,
+   "algs": {
+    "ga": {
+     "mean": 46706.6,
+     "best": 45048.0,
+     "sd": 1209.9597973119235,
+     "feasible": true,
+     "time": 3842.19
+    },
+    "sa": {
+     "mean": 45104.7,
+     "best": 44181.0,
+     "sd": 732.4773868333563,
+     "feasible": true,
+     "time": 3296.73
+    },
+    "tabu": {
+     "mean": 45848.1,
+     "best": 44393.0,
+     "sd": 668.0433202852774,
+     "feasible": true,
+     "time": 3617.7
+    },
+    "hill": {
+     "mean": 45631.6,
+     "best": 44172.0,
+     "sd": 1141.8422930607458,
+     "feasible": true,
+     "time": 3722.2799999999997
+    },
+    "great_deluge": {
+     "mean": 46306.5,
+     "best": 44608.0,
+     "sd": 1354.4623574606192,
+     "feasible": true,
+     "time": 3844.13
+    },
+    "vns": {
+     "mean": 46142.2,
+     "best": 44625.0,
+     "sd": 670.4858603198794,
+     "feasible": true,
+     "time": 3666.55
+    }
+   }
+  },
+  "10": {
+   "best_known": 63832,
+   "algs": {
+    "ga": {
+     "mean": 76582.2,
+     "best": 73778.0,
+     "sd": 2063.724454044731,
+     "feasible": true,
+     "time": 5763.35
+    },
+    "sa": {
+     "mean": 73547.9,
+     "best": 70596.0,
+     "sd": 1695.0053720006645,
+     "feasible": true,
+     "time": 5382.28
+    },
+    "tabu": {
+     "mean": 76610.0,
+     "best": 73471.0,
+     "sd": 1737.7464973030126,
+     "feasible": true,
+     "time": 5445.47
+    },
+    "hill": {
+     "mean": 75570.4,
+     "best": 73561.0,
+     "sd": 2167.8506611131884,
+     "feasible": true,
+     "time": 5416.46
+    },
+    "great_deluge": {
+     "mean": 76951.0,
+     "best": 71500.0,
+     "sd": 2406.6686980600844,
+     "feasible": true,
+     "time": 5479.99
+    },
+    "vns": {
+     "mean": 76785.1,
+     "best": 73923.0,
+     "sd": 1234.461326517225,
+     "feasible": true,
+     "time": 5412.67
+    }
+   }
+  },
+  "12": {
+   "best_known": 119608,
+   "algs": {
+    "ga": {
+     "mean": 145072.8,
+     "best": 140131.0,
+     "sd": 2849.5596072999692,
+     "feasible": true,
+     "time": 8477.14
+    },
+    "sa": {
+     "mean": 142766.5,
+     "best": 141042.0,
+     "sd": 1681.9290016723853,
+     "feasible": true,
+     "time": 7854.04
+    },
+    "tabu": {
+     "mean": 146792.0,
+     "best": 141453.0,
+     "sd": 3549.2047622593495,
+     "feasible": true,
+     "time": 8079.59
+    },
+    "hill": {
+     "mean": 145735.0,
+     "best": 142587.0,
+     "sd": 1878.0965541384357,
+     "feasible": true,
+     "time": 8017.62
+    },
+    "great_deluge": {
+     "mean": 147206.9,
+     "best": 142271.0,
+     "sd": 2960.1986964091147,
+     "feasible": true,
+     "time": 8112.13
+    },
+    "vns": {
+     "mean": 143824.0,
+     "best": 141103.0,
+     "sd": 1792.053074610856,
+     "feasible": true,
+     "time": 8041.33
+    }
+   }
+  },
+  "14": {
+   "best_known": 199363,
+   "algs": {
+    "ga": {
+     "mean": 278025.8,
+     "best": 271081.0,
+     "sd": 4987.207319176178,
+     "feasible": true,
+     "time": 11777.92
+    },
+    "sa": {
+     "mean": 271748.6,
+     "best": 264214.0,
+     "sd": 5338.9726061189795,
+     "feasible": true,
+     "time": 11088.41
+    },
+    "tabu": {
+     "mean": 280922.1,
+     "best": 276225.0,
+     "sd": 2777.52149506634,
+     "feasible": true,
+     "time": 11344.43
+    },
+    "hill": {
+     "mean": 279571.3,
+     "best": 271405.0,
+     "sd": 4255.056836022027,
+     "feasible": true,
+     "time": 11207.56
+    },
+    "great_deluge": {
+     "mean": 285059.9,
+     "best": 273680.0,
+     "sd": 6857.4787470809315,
+     "feasible": true,
+     "time": 11081.64
+    },
+    "vns": {
+     "mean": 273826.8,
+     "best": 265480.0,
+     "sd": 4942.035878281563,
+     "feasible": true,
+     "time": 11101.22
+    }
+   }
+  },
+  "16": {
+   "best_known": 278305,
+   "algs": {
+    "ga": {
+     "mean": 395615.8,
+     "best": 380615.0,
+     "sd": 6781.254174397077,
+     "feasible": true,
+     "time": 15542.51
+    },
+    "sa": {
+     "mean": 394613.2,
+     "best": 377011.0,
+     "sd": 7633.8709679660915,
+     "feasible": true,
+     "time": 15567.96
+    },
+    "tabu": {
+     "mean": 413781.7,
+     "best": 396539.0,
+     "sd": 8563.900864157122,
+     "feasible": true,
+     "time": 15864.55
+    },
+    "hill": {
+     "mean": 411675.8,
+     "best": 397420.0,
+     "sd": 7662.269127208844,
+     "feasible": true,
+     "time": 15952.74
+    },
+    "great_deluge": {
+     "mean": 411181.0,
+     "best": 396851.0,
+     "sd": 9125.802406120547,
+     "feasible": true,
+     "time": 15418.25
+    },
+    "vns": {
+     "mean": 391919.3,
+     "best": 383920.0,
+     "sd": 6818.708513266195,
+     "feasible": true,
+     "time": 15215.46
+    }
+   }
+  }
+ },
+ "av": {
+  "ga": {
+   "feasible": 7,
+   "conflicts_mean": 0.4,
+   "conflicts_max": 2,
+   "travel_mean": 372.6,
+   "feasible_travel_mean": 376.85714285714283,
+   "feasible_travel_best": 372.0,
+   "fit_mean": 753.0,
+   "time": 6068.3099999999995
+  },
+  "sa": {
+   "feasible": 10,
+   "conflicts_mean": 0,
+   "conflicts_max": 0,
+   "travel_mean": 363.0,
+   "feasible_travel_mean": 363.0,
+   "feasible_travel_best": 356.0,
+   "fit_mean": 363.0,
+   "time": 5524.7
+  },
+  "tabu": {
+   "feasible": 5,
+   "conflicts_mean": 0.5,
+   "conflicts_max": 1,
+   "travel_mean": 378.2,
+   "feasible_travel_mean": 376.4,
+   "feasible_travel_best": 358.0,
+   "fit_mean": 853.7,
+   "time": 5675.55
+  },
+  "hill": {
+   "feasible": 2,
+   "conflicts_mean": 0.9,
+   "conflicts_max": 2,
+   "travel_mean": 369.0,
+   "feasible_travel_mean": 385.0,
+   "feasible_travel_best": 374.0,
+   "fit_mean": 1224.9,
+   "time": 5710.93
+  },
+  "great_deluge": {
+   "feasible": 4,
+   "conflicts_mean": 0.6,
+   "conflicts_max": 1,
+   "travel_mean": 363.8,
+   "feasible_travel_mean": 372.0,
+   "feasible_travel_best": 366.0,
+   "fit_mean": 934.4,
+   "time": 5658.67
+  },
+  "vns": {
+   "feasible": 4,
+   "conflicts_mean": 0.7,
+   "conflicts_max": 2,
+   "travel_mean": 368.6,
+   "feasible_travel_mean": 375.5,
+   "feasible_travel_best": 362.0,
+   "fit_mean": 1034.3,
+   "time": 5571.4
+  }
+ }
+}

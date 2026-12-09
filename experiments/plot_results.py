@@ -2,7 +2,7 @@
 
 Run from the repository root after experiments/run_experiments.py main and memory:
     python experiments/plot_results.py
-Reads results/experiments.csv, results/memory.csv and results/histories.json;
+Reads results/csv/experiments.csv, results/csv/memory.csv and results/logs/histories.json;
 writes results/figures/*.png and results/figures/summary.json (mean, std. dev. and best per
 family, n and algorithm).
 """
@@ -18,6 +18,8 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 
 RES = str(Path(__file__).resolve().parent.parent / "results") + "/"
+CSV = RES + "csv/"
+LOGS = RES + "logs/"
 OUT = RES + "figures/"
 Path(OUT).mkdir(parents=True, exist_ok=True)
 ALGS = ["ga", "sa", "tabu", "hill", "great_deluge", "vns"]
@@ -27,10 +29,10 @@ COLOR = {"ga": "#1f4e79", "sa": "#c55a11", "tabu": "#548235", "hill": "#7030a0",
          "great_deluge": "#bf9000", "vns": "#2e9fb5"}
 MARK = {"ga": "o", "sa": "s", "tabu": "^", "hill": "D", "great_deluge": "v", "vns": "P"}
 
-rows = list(csv.DictReader(open(RES + "experiments.csv", encoding="utf-8")))
+rows = list(csv.DictReader(open(CSV + "experiments.csv", encoding="utf-8")))
 mem = {(r["family"], int(r["n"]), r["algorithm"]): float(r["peak_mb"])
-       for r in csv.DictReader(open(RES + "memory.csv", encoding="utf-8"))}
-hist = json.load(open(RES + "histories.json", encoding="utf-8"))
+       for r in csv.DictReader(open(CSV + "memory.csv", encoding="utf-8"))}
+hist = json.load(open(LOGS + "histories.json", encoding="utf-8"))
 
 groups = defaultdict(list)
 for r in rows:
@@ -103,7 +105,6 @@ def gap(fam, a, ys):
 
 two_panel("fit_mean", "mean fitness, % above the best algorithm", "chart_quality.png", transform=gap)
 two_panel("mem_mb", "peak memory (MB, tracemalloc)", "chart_memory.png")
-two_panel("success", "runs with 0 streak violations (%)", "chart_success.png")
 
 fig, axes = plt.subplots(2, 2, figsize=(11, 7.6))
 for col, inst in enumerate(["CON18", "CIRC18"]):

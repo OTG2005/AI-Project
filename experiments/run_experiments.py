@@ -6,10 +6,10 @@ Usage (from the repository root):
     python experiments/run_experiments.py calib             grid over population P and mutation pm
     python experiments/run_experiments.py main [P pm]       all algorithms x instances x seeds
     python experiments/run_experiments.py memory [P pm]     peak memory with tracemalloc
-    python experiments/run_experiments.py nl [P pm]         NL4-NL16 benchmark leagues (data/nl)
+    python experiments/run_experiments.py nl [P pm]         NL4-NL16 benchmark leagues (data/benchmarks/nl)
     python experiments/run_experiments.py avail [P pm]      AV10 league with unavailable venues
 P and pm default to 20 and 0.5, the best calibration setting, used in the report.
-Results are written to results/*.csv and results/histories.json;
+Results are written to results/csv/*.csv and results/logs/histories.json;
 python experiments/plot_results.py then draws the figures.
 """
 from __future__ import annotations
@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT))
 
 import sports_tournament_algorithms_Code as F  # noqa: E402
 
-RESULTS = ROOT / "results"
+RESULTS = ROOT / "results" / "csv"
+LOGS = ROOT / "results" / "logs"
 ALGORITHMS = ["ga", "sa", "tabu", "hill", "great_deluge", "vns"]
 SIZES = [6, 10, 14, 18]
 SEEDS = list(range(10))
@@ -50,9 +51,9 @@ def distances(family: str, n: int) -> list[list[int]]:
 
 def make_problem(family: str, n: int) -> F.TournamentProblem:
     if family == "NL":
-        return F.load_problem(str(ROOT / "data" / "nl" / f"NL{n}.json"), n)
+        return F.load_problem(str(ROOT / "data" / "benchmarks" / "nl" / f"NL{n}.json"), n)
     if family == "AV":
-        return F.load_problem(str(ROOT / "data" / f"avail{n}.json"), n)
+        return F.load_problem(str(ROOT / "data" / "examples" / f"avail{n}.json"), n)
     return F.TournamentProblem([f"T{i + 1}" for i in range(n)], distances(family, n), max_streak=3)
 
 
@@ -138,7 +139,8 @@ def main_runs(population, mutation):
     write_csv(RESULTS / "experiments.csv", rows)
     histories = {f"{r['family']}{r['n']}|{r['algorithm']}": r["history"]
                  for r in rows if r["seed"] == 0}
-    (RESULTS / "histories.json").write_text(json.dumps(histories), encoding="utf-8")
+    LOGS.mkdir(parents=True, exist_ok=True)
+    (LOGS / "histories.json").write_text(json.dumps(histories), encoding="utf-8")
     print(f"{len(rows)} runs; all valid: {all(r['valid_schedule'] for r in rows)}; "
           f"all rescored equal: {all(r['rescored_equal'] for r in rows)}")
 

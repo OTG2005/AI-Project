@@ -21,7 +21,8 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
-~$*                # Word/Office lock files
+# Word/Office lock files
+~$*
 
 # Large raw experiment logs (keep the summary CSVs and figures in results/)
 results/raw/
@@ -30,5 +31,12 @@ results/raw/
 course_material/
 *_Implementation.zip
 
+# Local editor/assistant settings
+.claude/
+
 # Default output of the command-line tool
 results_comparison.json
+
+# Report build: the course template (course material) and the build's working folder
+report/build/template/
+report/build/_work/
