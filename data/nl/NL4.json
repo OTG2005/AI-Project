@@ -1,0 +1,40 @@
+{
+ "name": "NL4 (mirrored TTP benchmark, National League baseball cities)",
+ "source": "RobinX repository, TravelOptimization/Instances/NL4_Mirrored.xml (Easton, Nemhauser and Trick 2001)",
+ "best_known_mirrored": 8276,
+ "best_known_note": "RobinX column 'Best UB literature' (Trick's TTP page); proven optimal for NL4-NL8",
+ "lower_bound_mirrored": 8276,
+ "teams": [
+  "ATL",
+  "NYM",
+  "PHI",
+  "MON"
+ ],
+ "distance_matrix": [
+  [
+   0,
+   745,
+   665,
+   929
+  ],
+  [
+   745,
+   0,
+   80,
+   337
+  ],
+  [
+   665,
+   80,
+   0,
+   380
+  ],
+  [
+   929,
+   337,
+   380,
+   0
+  ]
+ ],
+ "max_streak": 3
+}

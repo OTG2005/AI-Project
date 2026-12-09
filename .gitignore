@@ -28,3 +28,6 @@ results/raw/
 # Course material and submission builds (do not publish)
 course_material/
 *_Implementation.zip
+
+# Default output of the command-line tool
+results_comparison.json
