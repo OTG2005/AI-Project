@@ -1,0 +1,21 @@
+# Calm "sea-mist" theme for the Sports Scheduler GUI (gui/app.py).
+# Streamlit reads this file when the app is started from the repository root:
+#     streamlit run gui/app.py
+
+[theme]
+base = "light"
+primaryColor = "#3f7d78"               # muted teal: buttons, sliders, active tab
+backgroundColor = "#f5f7f4"            # soft off-white page
+secondaryBackgroundColor = "#e9efeb"   # pale sage: inputs, code blocks
+textColor = "#2e3b40"                  # deep slate instead of pure black
+borderColor = "#d5ded8"
+linkColor = "#3f7d78"
+dataframeHeaderBackgroundColor = "#e3ebe6"
+greenColor = "#5a9a78"
+redColor = "#c0645a"
+orangeColor = "#c9955c"
+blueColor = "#5f8fb0"
+baseRadius = "0.6rem"
+buttonRadius = "0.6rem"
+metricValueFontSize = "1.7rem"
+showWidgetBorder = true
